@@ -18,7 +18,8 @@ GO
    Devuelve una fila: PedidoId (> 0 si se creó) y Mensaje (NULL si todo salió bien). */
 CREATE OR ALTER PROCEDURE [dbo].[sp_Pedido_Confirmar]
 	@UsuarioId		int,
-	@FechaRetiro	date
+	@FechaRetiro	date,
+	@HoraCierre		int = 20
 AS
 BEGIN
 	SET NOCOUNT ON;
@@ -26,7 +27,14 @@ BEGIN
 
 	DECLARE @Hoy date = CAST(GETDATE() AS date);
 
-	-- Regla de negocio: la fecha de retiro va de hoy a los siguientes 7 días
+	-- Regla de negocio: la fecha de retiro va de hoy a los siguientes 7 días.
+	-- Si ya pasó la hora de cierre del supermercado, el retiro es a partir de mañana.
+	IF DATEPART(HOUR, GETDATE()) >= @HoraCierre AND @FechaRetiro = @Hoy
+	BEGIN
+		SELECT 0 AS PedidoId, CONCAT(N'El supermercado ya cerró (cierra a las ', @HoraCierre, N':00). Elija una fecha de retiro a partir de mañana.') AS Mensaje;
+		RETURN;
+	END
+
 	IF @FechaRetiro IS NULL OR @FechaRetiro < @Hoy OR @FechaRetiro > DATEADD(DAY, 7, @Hoy)
 	BEGIN
 		SELECT 0 AS PedidoId, N'La fecha de retiro debe estar entre hoy y los próximos 7 días.' AS Mensaje;

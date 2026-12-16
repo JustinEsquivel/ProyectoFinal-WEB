@@ -32,7 +32,10 @@ namespace ProyectoFinal_WEB.Controllers
                 return RedirectToAction("Index", "Carrito");
             }
 
-            return View(new ConfirmarPedidoViewModel { Productos = productos, FechaRetiro = DateTime.Today });
+            var modelo = new ConfirmarPedidoViewModel { Productos = productos, HoraCierre = ObtenerHoraCierre() };
+            modelo.FechaRetiro = modelo.FechaMinima;
+
+            return View(modelo);
         }
 
         /// <summary>
@@ -44,7 +47,11 @@ namespace ProyectoFinal_WEB.Controllers
         [SesionActiva(Rol = SesionHelper.RolCliente)]
         public IActionResult Confirmar(ConfirmarPedidoViewModel modelo)
         {
-            if (modelo.FechaRetiro.HasValue && (modelo.FechaRetiro.Value.Date < modelo.FechaMinima || modelo.FechaRetiro.Value.Date > modelo.FechaMaxima))
+            modelo.HoraCierre = ObtenerHoraCierre();
+
+            if (modelo.FechaRetiro.HasValue && modelo.YaCerro && modelo.FechaRetiro.Value.Date == DateTime.Today)
+                ModelState.AddModelError(nameof(modelo.FechaRetiro), $"El supermercado cierra a las {modelo.HoraCierreTexto}. Elija una fecha de retiro a partir de mañana.");
+            else if (modelo.FechaRetiro.HasValue && (modelo.FechaRetiro.Value.Date < modelo.FechaMinima || modelo.FechaRetiro.Value.Date > modelo.FechaMaxima))
                 ModelState.AddModelError(nameof(modelo.FechaRetiro), $"La fecha de retiro debe estar entre hoy y los próximos {ConfirmarPedidoViewModel.DiasMaximosRetiro} días.");
 
             if (ModelState.IsValid)
@@ -163,6 +170,9 @@ namespace ProyectoFinal_WEB.Controllers
 
             return null;
         }
+
+        /// <summary>Hora de cierre del supermercado (Variables:HoraCierre); por defecto, las 20:00.</summary>
+        private int ObtenerHoraCierre() => _configuration.GetValue<int?>("Variables:HoraCierre") ?? 20;
 
         private IActionResult SesionExpirada()
         {

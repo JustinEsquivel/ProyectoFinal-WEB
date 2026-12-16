@@ -70,9 +70,15 @@
 
                         <div class="mb-3">
                             <label asp-for="FechaRetiro" class="form-label"></label>
+                            @if (Model.YaCerro)
+                            {
+                                <p class="small text-muted mb-2">Hoy ya cerramos (a las @Model.HoraCierreTexto), así que el retiro es a partir de mañana.</p>
+                            }
                             <input asp-for="FechaRetiro" type="date" class="form-control"
                                    min="@Model.FechaMinima.ToString("yyyy-MM-dd")"
-                                   max="@Model.FechaMaxima.ToString("yyyy-MM-dd")">
+                                   max="@Model.FechaMaxima.ToString("yyyy-MM-dd")"
+                                   data-ya-cerro="@(Model.YaCerro ? "true" : "false")"
+                                   data-hora-cierre="@Model.HoraCierreTexto">
                             <div id="textoFechaRetiro" class="form-text"></div>
                             <span asp-validation-for="FechaRetiro" class="text-danger small"></span>
                         </div>
@@ -114,6 +120,7 @@
 </div>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    @* La fecha se valida con confirmar-pedido.js (y otra vez en el servidor).
+       No se usa jquery.validate aquí: agregaba su propio mensaje en inglés por el atributo max. *@
     <script src="~/js/confirmar-pedido.js" asp-append-version="true"></script>
 }

@@ -39,6 +39,7 @@ namespace ProyectoFinal_API.Controllers
             var parametros = new DynamicParameters();
             parametros.Add("@UsuarioId", ObtenerUsuarioId());
             parametros.Add("@FechaRetiro", model.FechaRetiro!.Value.Date);
+            parametros.Add("@HoraCierre", _configuration.GetValue<int?>("Pedidos:HoraCierre") ?? 20);
 
             var resultado = context.QuerySingle<ResultadoConfirmacion>("sp_Pedido_Confirmar", parametros);
 

@@ -1,6 +1,7 @@
 /**
  * Confirmar pedido (CU-08)
  * - Valida la fecha de retiro mientras se escribe (de hoy a los próximos 7 días) y muestra el día en texto.
+ *   Después de la hora de cierre del supermercado, el retiro es a partir de mañana.
  * - Antes de enviar, muestra una ventana de confirmación con el total y la fecha.
  * - Desactiva el botón al enviar para que el pedido no se registre dos veces.
  */
@@ -21,6 +22,11 @@
         return new Date(anio, mes - 1, dia);
     }
 
+    function hoy() {
+        const ahora = new Date();
+        return new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+    }
+
     function formatearFecha(fecha) {
         const texto = fecha.toLocaleDateString('es-CR', { weekday: 'long', day: 'numeric', month: 'long' });
         return texto.charAt(0).toUpperCase() + texto.slice(1);
@@ -33,6 +39,8 @@
         const maxima = leerFecha(campoFecha.max);
 
         if (!fecha) return 'Seleccione la fecha de retiro.';
+        if (fecha < minima && campoFecha.dataset.yaCerro === 'true' && fecha.getTime() === hoy().getTime())
+            return 'El supermercado cierra a las ' + campoFecha.dataset.horaCierre + '. Elija a partir de mañana.';
         if (fecha < minima) return 'La fecha de retiro no puede ser anterior a hoy.';
         if (fecha > maxima) return 'Solo puede programar el retiro en los próximos 7 días.';
         return null;
