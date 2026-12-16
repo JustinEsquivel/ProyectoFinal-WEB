@@ -6,14 +6,39 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using ProyectoFinal_WEB.Filtros;
 using ProyectoFinal_WEB.Helpers;
 using ProyectoFinal_WEB.Models.Admin;
+using ProyectoFinal_WEB.Models.Pedidos;
 
 namespace ProyectoFinal_WEB.Controllers;
 
 [SesionActiva(Rol = SesionHelper.RolAdministrador)]
 public class AdminController(HttpClient client, IConfiguration configuration) : Controller
 {
+	#region Panel administrativo
+
+	/// <summary>Muestra los pedidos por atender y el historial administrativo.</summary>
 	[HttpGet]
-	public IActionResult Index() => View();
+	public async Task<IActionResult> Index()
+	{
+		client.AgregarToken(HttpContext);
+
+		var url = configuration["Variables:ApiBaseUrl"]!
+			.TrimEnd('/') + "/AdminPedido/Listar";
+
+		using var respuesta = await client.GetAsync(url);
+
+		if (!respuesta.IsSuccessStatusCode)
+		{
+			ViewBag.ErrorPedidos = "No se pudieron consultar los pedidos.";
+			return View(new List<PedidoViewModel>());
+		}
+
+		var pedidos = await respuesta.Content
+			.ReadFromJsonAsync<List<PedidoViewModel>>() ?? [];
+
+		return View(pedidos);
+	}
+
+	#endregion
 
 	[HttpGet]
 	public async Task<IActionResult> Categorias()

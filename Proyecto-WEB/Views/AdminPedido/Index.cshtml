@@ -1,0 +1,90 @@
+﻿@model ProyectoFinal_WEB.Models.Admin.AdminPedidoListadoViewModel
+
+@{
+    ViewData["Title"] = "Gestionar pedidos";
+}
+
+<section class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>Gestionar pedidos</h1>
+
+        <a asp-controller="Admin"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            Volver al panel
+        </a>
+    </div>
+
+    <div asp-validation-summary="All"
+         class="text-danger mb-3">
+    </div>
+
+    <form method="get" class="row g-3 mb-4">
+        <div class="col-md-3">
+            <label asp-for="EstadoPedidoId" class="form-label">
+                Estado
+            </label>
+
+            <select asp-for="EstadoPedidoId"
+                    class="form-select">
+                <option value="">Todos</option>
+                <option value="1">Pendiente</option>
+                <option value="2">En preparación</option>
+                <option value="3">Listo para retiro</option>
+                <option value="4">Entregado</option>
+                <option value="5">Cancelado</option>
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <label asp-for="Desde" class="form-label">
+                Fecha inicial
+            </label>
+
+            <input asp-for="Desde"
+                   type="date"
+                   asp-format="{0:yyyy-MM-dd}"
+                   class="form-control" />
+        </div>
+
+        <div class="col-md-3">
+            <label asp-for="Hasta" class="form-label">
+                Fecha final
+            </label>
+
+            <input asp-for="Hasta"
+                   type="date"
+                   asp-format="{0:yyyy-MM-dd}"
+                   class="form-control" />
+        </div>
+
+        <div class="col-md-3 d-flex align-items-end gap-2">
+            <button type="submit" class="btn btn-primary">
+                Filtrar
+            </button>
+
+            <a asp-action="Index"
+               class="btn btn-outline-secondary">
+                Limpiar
+            </a>
+        </div>
+    </form>
+
+    <p>
+        Pedidos mostrados:
+        <strong id="cantidadPedidos">@Model.Pedidos.Count</strong>
+    </p>
+
+    <partial name="_ModalPedidoAdmin" />
+
+    <div id="listadoPedidos"
+         data-filtro-estado="@Model.EstadoPedidoId">
+        <partial name="_TarjetasPedidosAdmin"
+                 model="Model.Pedidos" />
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/admin-pedidos.js"
+            asp-append-version="true"></script>
+}
