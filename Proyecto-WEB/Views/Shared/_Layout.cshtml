@@ -169,6 +169,9 @@
                             <li class="nav-item">
                                 <a asp-controller="AdminPedido" asp-action="Index" class="nav-link">Gestionar pedidos</a>
                             </li>
+                            <li class="nav-item">
+                                <a asp-controller="AdminUsuario" asp-action="Index" class="nav-link">Usuarios</a>
+                            </li>
 }
                         else
                         {
@@ -192,6 +195,7 @@
                                     <li><span class="dropdown-item-text fw-bold">@Context.Session.GetString(SesionHelper.NombreUsuario)</span></li>
                                     <li><span class="dropdown-item-text small text-muted">@Context.Session.GetString(SesionHelper.Rol)</span></li>
                                     <li><hr class="dropdown-divider"></li>
+                                    <li><a asp-controller="Cuenta" asp-action="MiPerfil" class="dropdown-item">Mi perfil</a></li>
                                     <li><a asp-controller="Cuenta" asp-action="CambiarContrasena" class="dropdown-item">Cambiar contraseña</a></li>
                                     <li><a asp-controller="Cuenta" asp-action="CerrarSesion" class="dropdown-item">Cerrar sesión</a></li>
                                 </ul>
@@ -252,6 +256,7 @@
                                 {
                                     <li class="menu-item"><a asp-controller="Carrito" asp-action="Index" class="nav-link">Mi carrito</a></li>
                                 }
+                                <li class="menu-item"><a asp-controller="Cuenta" asp-action="MiPerfil" class="nav-link">Mi perfil</a></li>
                                 <li class="menu-item"><a asp-controller="Cuenta" asp-action="CambiarContrasena" class="nav-link">Cambiar contraseÃ±a</a></li>
                                 <li class="menu-item"><a asp-controller="Cuenta" asp-action="CerrarSesion" class="nav-link">Cerrar sesiÃ³n</a></li>
                             }

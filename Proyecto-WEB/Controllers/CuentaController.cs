@@ -214,5 +214,65 @@ namespace ProyectoFinal_WEB.Controllers
         }
 
         #endregion
+
+        #region Mi Perfil
+
+        /// <summary>
+        /// Precarga el formulario con los datos actuales del usuario.
+        /// </summary>
+        [SesionActiva]
+        [HttpGet]
+        public IActionResult MiPerfil()
+        {
+            using var client = _httpClient;
+            client.AgregarToken(HttpContext);
+            var url = _configuration.GetValue<string>("Variables:ApiBaseUrl") + "Cuenta/ConsultarPerfil";
+
+            var response = client.GetAsync(url).Result;
+
+            if (response.StatusCode == HttpStatusCode.OK)
+                return View(response.Content.ReadFromJsonAsync<PerfilViewModel>().Result);
+
+            ModelState.AddModelError(string.Empty, "No se pudieron consultar sus datos.");
+            return View(new PerfilViewModel());
+        }
+
+        /// <summary>
+        /// Guarda los datos y actualiza la sesión con el token nuevo que devuelve la API.
+        /// </summary>
+        [SesionActiva]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult MiPerfil(PerfilViewModel modelo)
+        {
+            if (!ModelState.IsValid)
+                return View(modelo);
+
+            using var client = _httpClient;
+            client.AgregarToken(HttpContext);
+            var url = _configuration.GetValue<string>("Variables:ApiBaseUrl") + "Cuenta/ActualizarPerfil";
+
+            var response = client.PutAsJsonAsync(url, modelo).Result;
+
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                var datos = response.Content.ReadFromJsonAsync<SesionResponse>().Result!;
+
+                HttpContext.Session.SetString(SesionHelper.Token, datos.Token);
+                HttpContext.Session.SetString(SesionHelper.Expiracion, datos.Expiracion.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture));
+                HttpContext.Session.SetString(SesionHelper.NombreUsuario, datos.NombreUsuario);
+                HttpContext.Session.SetString(SesionHelper.Correo, datos.Correo);
+                HttpContext.Session.SetString(SesionHelper.Rol, datos.Rol);
+
+                TempData["MensajeEstado"] = "Sus datos se actualizaron correctamente.";
+                return RedirectToAction(nameof(MiPerfil));
+            }
+
+            // 409 correo repetido, 404 cuenta inactiva: la API envía el mensaje
+            ModelState.AddModelError(string.Empty, response.Content.ReadAsStringAsync().Result);
+            return View(modelo);
+        }
+
+        #endregion
     }
 }
