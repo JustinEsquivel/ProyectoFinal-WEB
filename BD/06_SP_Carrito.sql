@@ -7,8 +7,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT p.ProductoId, p.Nombre, p.Precio, p.ImagenUrl,
-           p.Existencias, p.Activo, d.Cantidad
+    -- Precio = precio con descuento (lo que se cobra al confirmar); PrecioOriginal, para mostrarlo tachado
+    SELECT p.ProductoId, p.Nombre,
+           dbo.fn_Producto_PrecioFinal(p.Precio, p.PorcentajeDescuento) AS Precio,
+           p.Precio AS PrecioOriginal, p.PorcentajeDescuento,
+           p.ImagenUrl, p.Existencias, p.Activo, d.Cantidad
     FROM dbo.CarritoDetalle AS d
     INNER JOIN dbo.Producto AS p ON p.ProductoId = d.ProductoId
     WHERE d.CarritoId = (

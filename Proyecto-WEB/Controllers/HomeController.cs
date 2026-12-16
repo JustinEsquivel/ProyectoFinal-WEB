@@ -1,74 +1,135 @@
 using System.Net;
 using Microsoft.AspNetCore.Mvc;
+using ProyectoFinal_WEB.Filtros;
+using ProyectoFinal_WEB.Helpers;
 using ProyectoFinal_WEB.Models;
 
 namespace ProyectoFinal_WEB.Controllers
 {
+    /// <summary>
+    /// Inicio y catálogo público (CU-06): carruseles de ofertas, populares y recientes,
+    /// filtros por búsqueda, categoría, ofertas y orden; detalle del producto con valoraciones.
+    /// </summary>
     public class HomeController(
         HttpClient httpClient,
         IConfiguration configuration) : Controller
     {
+        private const int ProductosPorCarrusel = 10;
+
         public async Task<IActionResult> Index(
             string? busqueda,
-            int? categoriaId)
+            int? categoriaId,
+            bool ofertas = false,
+            string? orden = null)
         {
-            var apiBaseUrl = configuration
-                .GetValue<string>("Variables:ApiBaseUrl");
-
-            var urlProductos = apiBaseUrl + "Catalogo/Productos"
-                + "?busqueda=" + Uri.EscapeDataString(busqueda ?? "");
-
-            if (categoriaId.HasValue)
-            {
-                urlProductos += "&categoriaId=" + categoriaId.Value;
-            }
-
-            var productos = await httpClient
-                .GetFromJsonAsync<List<ProductoCatalogoViewModel>>(
-                    urlProductos);
-
-            var categorias = await httpClient
-                .GetFromJsonAsync<List<CategoriaCatalogoViewModel>>(
-                    apiBaseUrl + "Catalogo/Categorias");
-
             var modelo = new CatalogoViewModel
             {
-                Productos = productos
-                    ?? new List<ProductoCatalogoViewModel>(),
-
-                Categorias = categorias
-                    ?? new List<CategoriaCatalogoViewModel>(),
-
-                Busqueda = busqueda,
-                CategoriaId = categoriaId
+                Busqueda = busqueda?.Trim(),
+                CategoriaId = categoriaId,
+                SoloOfertas = ofertas,
+                Orden = orden != null && CatalogoViewModel.Ordenes.ContainsKey(orden) ? orden : "nombre"
             };
+
+            modelo.Categorias = await Obtener<List<CategoriaCatalogoViewModel>>("Catalogo/Categorias") ?? new();
+            modelo.Productos = await ObtenerProductos(modelo.Busqueda, modelo.CategoriaId, modelo.SoloOfertas, modelo.Orden);
+
+            // Sin filtros se muestra la portada completa con los carruseles
+            if (!modelo.HayFiltros)
+            {
+                modelo.Resumen = await Obtener<CatalogoResumenViewModel>("Catalogo/Resumen") ?? new();
+                modelo.Ofertas = await ObtenerProductos(soloOfertas: true, orden: "precio_asc", top: ProductosPorCarrusel);
+                modelo.Populares = await ObtenerProductos(orden: "populares", top: ProductosPorCarrusel);
+                modelo.Recientes = await ObtenerProductos(orden: "recientes", top: ProductosPorCarrusel);
+            }
 
             return View(modelo);
         }
 
         public async Task<IActionResult> Detalle(int id)
         {
-            var url = configuration.GetValue<string>("Variables:ApiBaseUrl")
-                + "Catalogo/Productos/" + id;
-
-            using var respuesta = await httpClient.GetAsync(url);
+            using var respuesta = await httpClient.GetAsync(UrlApi("Catalogo/Productos/" + id));
 
             if (respuesta.StatusCode == HttpStatusCode.NotFound)
-            {
                 return NotFound();
-            }
 
             respuesta.EnsureSuccessStatusCode();
 
-            var producto = await respuesta.Content
-                .ReadFromJsonAsync<ProductoCatalogoViewModel>();
+            var producto = await respuesta.Content.ReadFromJsonAsync<ProductoCatalogoViewModel>();
 
             if (producto == null)
-            {
                 return NotFound();
+
+            var modelo = new DetalleProductoViewModel
+            {
+                Producto = producto,
+                Valoraciones = await Obtener<List<ValoracionViewModel>>("Valoracion/Producto/" + id) ?? new(),
+                Relacionados = (await ObtenerProductos(categoriaId: producto.CategoriaId, orden: "populares", top: 7))
+                    .Where(p => p.ProductoId != id).Take(6).ToList()
+            };
+
+            // Solo un cliente con sesión puede valorar (si recibió el producto)
+            if (HttpContext.Session.EstaAutenticado() && HttpContext.Session.GetString(SesionHelper.Rol) == SesionHelper.RolCliente)
+            {
+                httpClient.AgregarToken(HttpContext);
+                using var permiso = await httpClient.GetAsync(UrlApi("Valoracion/Permiso/" + id));
+
+                if (permiso.IsSuccessStatusCode)
+                    modelo.Permiso = await permiso.Content.ReadFromJsonAsync<PermisoValoracionViewModel>();
             }
 
-            return View(producto);
+            return View(modelo);
         }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [SesionActiva(Rol = SesionHelper.RolCliente)]
+        public async Task<IActionResult> Valorar(GuardarValoracionViewModel modelo)
+        {
+            if (!ModelState.IsValid)
+            {
+                TempData["ErrorValoracion"] = ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage;
+                return RedirectToAction(nameof(Detalle), null, new { id = modelo.ProductoId }, "valoraciones");
+            }
+
+            httpClient.AgregarToken(HttpContext);
+            using var respuesta = await httpClient.PostAsJsonAsync(UrlApi("Valoracion/Guardar"), modelo);
+
+            if (respuesta.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                HttpContext.Session.Clear();
+                TempData["MensajeError"] = "Su sesión expiró. Inicie sesión nuevamente.";
+                return RedirectToAction("IniciarSesion", "Cuenta");
+            }
+
+            var mensaje = (await respuesta.Content.ReadAsStringAsync()).Trim('"');
+
+            if (respuesta.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.BadRequest)
+            {
+                TempData["ErrorValoracion"] = mensaje;
+            }
+            else
+            {
+                respuesta.EnsureSuccessStatusCode();
+                TempData["MensajeValoracion"] = mensaje;
+            }
+
+            return RedirectToAction(nameof(Detalle), null, new { id = modelo.ProductoId }, "valoraciones");
+        }
+
+        private async Task<List<ProductoCatalogoViewModel>> ObtenerProductos(
+            string? busqueda = null, int? categoriaId = null, bool soloOfertas = false, string orden = "nombre", int? top = null)
+        {
+            var url = "Catalogo/Productos?orden=" + orden
+                + "&soloOfertas=" + soloOfertas.ToString().ToLower()
+                + (string.IsNullOrWhiteSpace(busqueda) ? "" : "&busqueda=" + Uri.EscapeDataString(busqueda))
+                + (categoriaId.HasValue ? "&categoriaId=" + categoriaId.Value : "")
+                + (top.HasValue ? "&top=" + top.Value : "");
+
+            return await Obtener<List<ProductoCatalogoViewModel>>(url) ?? new();
+        }
+
+        private Task<T?> Obtener<T>(string ruta) => httpClient.GetFromJsonAsync<T>(UrlApi(ruta));
+
+        private string UrlApi(string ruta) => configuration.GetValue<string>("Variables:ApiBaseUrl") + ruta;
     }
 }

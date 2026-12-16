@@ -95,8 +95,9 @@ BEGIN
 		RETURN;
 	END
 
+	-- Se cobra el precio con descuento (el mismo que se muestra en el catálogo y el carrito)
 	DECLARE @Total decimal(10, 2);
-	SELECT	@Total = SUM(D.Cantidad * P.Precio)
+	SELECT	@Total = SUM(D.Cantidad * dbo.fn_Producto_PrecioFinal(P.Precio, P.PorcentajeDescuento))
 	FROM	dbo.CarritoDetalle D
 	INNER JOIN dbo.Producto P ON P.ProductoId = D.ProductoId
 	WHERE	D.CarritoId = @CarritoId;
@@ -108,7 +109,7 @@ BEGIN
 
 	-- PrecioUnitario guarda el precio del momento: si después cambia el catálogo, el pedido no cambia
 	INSERT INTO dbo.PedidoDetalle (PedidoId, ProductoId, Cantidad, PrecioUnitario)
-	SELECT	@PedidoId, D.ProductoId, D.Cantidad, P.Precio
+	SELECT	@PedidoId, D.ProductoId, D.Cantidad, dbo.fn_Producto_PrecioFinal(P.Precio, P.PorcentajeDescuento)
 	FROM	dbo.CarritoDetalle D
 	INNER JOIN dbo.Producto P ON P.ProductoId = D.ProductoId
 	WHERE	D.CarritoId = @CarritoId;

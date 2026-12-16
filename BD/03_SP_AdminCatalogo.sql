@@ -59,6 +59,8 @@ BEGIN
 
     SELECT p.ProductoId, p.CategoriaId, p.Nombre, p.Descripcion,
            p.Precio, p.Existencias, p.ImagenUrl, p.Activo,
+           p.PorcentajeDescuento,
+           dbo.fn_Producto_PrecioFinal(p.Precio, p.PorcentajeDescuento) AS PrecioFinal,
            c.Nombre AS CategoriaNombre
     FROM dbo.Producto AS p
     INNER JOIN dbo.Categoria AS c ON c.CategoriaId = p.CategoriaId
@@ -74,7 +76,8 @@ CREATE OR ALTER PROCEDURE dbo.sp_Producto_AdminGuardar
     @Descripcion varchar(500) = NULL,
     @Precio decimal(10,2),
     @Existencias int,
-    @ImagenUrl varchar(300) = NULL
+    @ImagenUrl varchar(300) = NULL,
+    @PorcentajeDescuento tinyint = 0
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -82,9 +85,9 @@ BEGIN
     IF @Id IS NULL
     BEGIN
         INSERT INTO dbo.Producto
-            (CategoriaId, Nombre, Descripcion, Precio, Existencias, ImagenUrl, Activo)
+            (CategoriaId, Nombre, Descripcion, Precio, Existencias, ImagenUrl, Activo, PorcentajeDescuento)
         VALUES
-            (@CategoriaId, @Nombre, @Descripcion, @Precio, @Existencias, @ImagenUrl, 1);
+            (@CategoriaId, @Nombre, @Descripcion, @Precio, @Existencias, @ImagenUrl, 1, ISNULL(@PorcentajeDescuento, 0));
     END
     ELSE
     BEGIN
@@ -94,7 +97,8 @@ BEGIN
             Descripcion = @Descripcion,
             Precio = @Precio,
             Existencias = @Existencias,
-            ImagenUrl = @ImagenUrl
+            ImagenUrl = @ImagenUrl,
+            PorcentajeDescuento = ISNULL(@PorcentajeDescuento, 0)
         WHERE ProductoId = @Id;
     END;
 

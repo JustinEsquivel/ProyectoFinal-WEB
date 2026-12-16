@@ -1,0 +1,36 @@
+﻿@model (string Id, string Titulo, string? Subtitulo, string UrlVerTodo, List<ProductoCatalogoViewModel> Productos)
+@* Carrusel de productos de la plantilla (script.js inicializa cada .products-carousel por su id). *@
+
+@if (Model.Productos.Count > 0)
+{
+    <section id="@Model.Id" class="products-carousel">
+        <div class="container-lg overflow-hidden py-4">
+            <div class="section-header d-flex flex-wrap justify-content-between align-items-center my-4 gap-2">
+                <div>
+                    <h2 class="section-title mb-0">@Model.Titulo</h2>
+                    @if (!string.IsNullOrEmpty(Model.Subtitulo))
+                    {
+                        <p class="text-body-tertiary mb-0">@Model.Subtitulo</p>
+                    }
+                </div>
+
+                <div class="d-flex align-items-center">
+                    <a href="@Model.UrlVerTodo" class="btn btn-primary me-2">Ver todo</a>
+                    <div class="swiper-buttons">
+                        <button type="button" class="swiper-prev products-carousel-prev btn btn-primary" aria-label="Anterior">❮</button>
+                        <button type="button" class="swiper-next products-carousel-next btn btn-primary" aria-label="Siguiente">❯</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="swiper">
+                <div class="swiper-wrapper">
+                    @foreach (var producto in Model.Productos)
+                    {
+                        <partial name="_TarjetaProducto" model="producto" view-data='new ViewDataDictionary(ViewData) { ["EnCarrusel"] = true }' />
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+}

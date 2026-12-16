@@ -57,7 +57,15 @@
                                     }
                                 }
                             </td>
-                            <td>₡@producto.Precio.ToString("N2")</td>
+                            <td>
+                                ₡@producto.Precio.ToString("N2")
+                                @if (producto.PorcentajeDescuento > 0)
+                                {
+                                    <br />
+                                    <del class="small text-body-tertiary">₡@producto.PrecioOriginal.ToString("N2")</del>
+                                    <span class="badge bg-success">-@producto.PorcentajeDescuento %</span>
+                                }
+                            </td>
                             <td>
                                 <form asp-controller="Carrito" asp-action="Modificar" method="post"
                                       class="d-flex gap-2 align-items-center">

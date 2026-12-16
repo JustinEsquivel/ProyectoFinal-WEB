@@ -36,7 +36,18 @@
                     <tr class="@(bajo ? "table-warning" : "")">
                         <td>@fila.Nombre</td>
                         <td>@fila.CategoriaNombre</td>
-                        <td>@fila.Precio.ToString("N2")</td>
+                        <td>
+                            @if (fila.PorcentajeDescuento > 0)
+                            {
+                                <del class="text-muted small">@fila.Precio.ToString("N2")</del>
+                                <span>@fila.PrecioFinal.ToString("N2")</span>
+                                <span class="badge bg-success">-@fila.PorcentajeDescuento %</span>
+                            }
+                            else
+                            {
+                                @fila.Precio.ToString("N2")
+                            }
+                        </td>
                         <td>
                             @fila.Existencias
                             @if (bajo)

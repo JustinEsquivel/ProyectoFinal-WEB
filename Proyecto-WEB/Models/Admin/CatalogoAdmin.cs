@@ -37,11 +37,15 @@ public class ProductoForm
 
 	[StringLength(300)]
 	public string? ImagenUrl { get; set; }
+
+	[Range(0, 90, ErrorMessage = "El descuento debe estar entre 0 % y 90 %.")]
+	public byte PorcentajeDescuento { get; set; }
 }
 
 public class ProductoFila : ProductoForm
 {
 	public int ProductoId { get; set; }
+	public decimal PrecioFinal { get; set; }
 	public bool Activo { get; set; }
 	public string CategoriaNombre { get; set; } = string.Empty;
 }

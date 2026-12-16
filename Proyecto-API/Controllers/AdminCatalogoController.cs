@@ -88,7 +88,8 @@ public class AdminCatalogoController(IConfiguration configuration) : ControllerB
 				Descripcion = model.Descripcion?.Trim(),
 				model.Precio,
 				model.Existencias,
-				ImagenUrl = model.ImagenUrl?.Trim()
+				ImagenUrl = model.ImagenUrl?.Trim(),
+				model.PorcentajeDescuento
 			},
 			"La categoría seleccionada no existe o los datos del producto no son válidos.");
 	}

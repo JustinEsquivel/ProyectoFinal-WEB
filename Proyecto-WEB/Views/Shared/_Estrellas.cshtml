@@ -1,0 +1,19 @@
+﻿@model decimal
+@* Muestra 5 estrellas para un promedio de 0 a 5: llena, media o vacía (gris). *@
+<span class="rating" aria-label="@FormatoHelper.Promedio(Model) de 5 estrellas" title="@FormatoHelper.Promedio(Model) de 5">
+    @for (var i = 1; i <= 5; i++)
+    {
+        if (Model >= i)
+        {
+            <svg width="18" height="18" class="text-warning" aria-hidden="true"><use xlink:href="#star-full"></use></svg>
+        }
+        else if (Model >= i - 0.5m)
+        {
+            <svg width="18" height="18" class="text-warning" aria-hidden="true"><use xlink:href="#star-half"></use></svg>
+        }
+        else
+        {
+            <svg width="18" height="18" class="text-body-tertiary opacity-50" aria-hidden="true"><use xlink:href="#star-full"></use></svg>
+        }
+    }
+</span>

@@ -1,59 +1,194 @@
-@model ProductoCatalogoViewModel
-
+@model DetalleProductoViewModel
 @{
-    ViewData["Title"] = Model.Nombre;
+    var producto = Model.Producto;
+    ViewData["Title"] = producto.Nombre;
 }
 
-<section class="container py-5">
-    <div class="row g-4">
-        <div class="col-md-6">
-            @if (!string.IsNullOrWhiteSpace(Model.ImagenUrl))
+<section class="container-lg py-5">
+    <nav aria-label="Ruta" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-action="Index">Inicio</a></li>
+            <li class="breadcrumb-item"><a asp-action="Index" asp-route-categoriaId="@producto.CategoriaId" asp-fragment="catalogo">@producto.CategoriaNombre</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@producto.Nombre</li>
+        </ol>
+    </nav>
+
+    <div class="row g-5">
+        <div class="col-md-6 text-center position-relative">
+            @if (producto.TieneDescuento)
             {
-                <img src="@Model.ImagenUrl"
-                     alt="@Model.Nombre"
-                     class="img-fluid"
-                     style="max-height: 350px; object-fit: contain;">
+                <span class="badge bg-success fs-6 position-absolute top-0 start-0 m-3">-@producto.PorcentajeDescuento %</span>
             }
-            else
-            {
-                <p>Sin imagen disponible</p>
-            }
+            <img src="@(string.IsNullOrWhiteSpace(producto.ImagenUrl) ? "/images/sin-imagen.svg" : producto.ImagenUrl)"
+                 alt="@producto.Nombre" class="img-fluid @(producto.Agotado ? "opacity-50" : "")"
+                 style="max-height: 380px; object-fit: contain;">
         </div>
 
         <div class="col-md-6">
-            <p class="text-muted">@Model.CategoriaNombre</p>
-            <h1>@Model.Nombre</h1>
-            <p>@Model.Descripcion</p>
+            <p class="text-body-tertiary mb-1">@producto.CategoriaNombre</p>
+            <h1 class="mb-2">@producto.Nombre</h1>
 
-            <p class="fs-4 fw-bold">
-                ₡@Model.Precio.ToString("N2")
-            </p>
+            <a href="#valoraciones" class="d-inline-flex align-items-center gap-2 text-decoration-none text-dark mb-3">
+                <partial name="_Estrellas" model="producto.PromedioValoracion" />
+                @if (producto.CantidadValoraciones > 0)
+                {
+                    <span>@FormatoHelper.Promedio(producto.PromedioValoracion) · @producto.CantidadValoraciones @(producto.CantidadValoraciones == 1 ? "valoración" : "valoraciones")</span>
+                }
+                else
+                {
+                    <span class="text-body-tertiary">Sin valoraciones todavía</span>
+                }
+            </a>
 
-            @if (Model.Existencias == 0)
+            <p>@producto.Descripcion</p>
+
+            <div class="d-flex align-items-center flex-wrap gap-3 mb-3">
+                <span class="fs-2 fw-bold">@FormatoHelper.Colones(producto.PrecioFinal)</span>
+                @if (producto.TieneDescuento)
+                {
+                    <del class="fs-5 text-body-tertiary">@FormatoHelper.Colones(producto.Precio)</del>
+                    <span class="badge border border-dark-subtle rounded-0 fw-normal text-body-tertiary">
+                        Ahorra @FormatoHelper.Colones(producto.Precio - producto.PrecioFinal)
+                    </span>
+                }
+            </div>
+
+            @if (producto.Agotado)
             {
-                <p><span class="badge bg-danger">Agotado</span></p>
+                <p><span class="badge bg-danger fs-6">Agotado</span></p>
             }
             else
             {
-                <p>Disponibles: @Model.Existencias</p>
+                <p class="@(producto.Existencias <= 5 ? "text-danger fw-semibold" : "text-body-tertiary")">
+                    @(producto.Existencias <= 5 ? $"¡Solo quedan {producto.Existencias}!" : $"Disponibles: {producto.Existencias}")
+                </p>
 
                 <form asp-controller="Carrito" asp-action="Agregar" method="post" class="mb-3">
-                    <input type="hidden" name="ProductoId" value="@Model.ProductoId">
+                    <input type="hidden" name="ProductoId" value="@producto.ProductoId">
                     <label for="cantidad" class="form-label">Cantidad</label>
                     <div class="d-flex gap-2">
                         <input id="cantidad" type="number" name="Cantidad" value="1"
-                               min="1" max="@Model.Existencias" step="1" required
+                               min="1" max="@producto.Existencias" step="1" required
                                class="form-control" style="width: 100px;">
-                        <button type="submit" class="btn btn-primary">Agregar al carrito</button>
+                        <button type="submit" class="btn btn-primary">
+                            <svg width="18" height="18" aria-hidden="true"><use xlink:href="#cart"></use></svg> Agregar al carrito
+                        </button>
                     </div>
                 </form>
             }
 
-            <a asp-controller="Home"
-               asp-action="Index"
-               class="btn btn-primary">
-                Volver al catálogo
-            </a>
+            <a asp-action="Index" asp-fragment="catalogo" class="btn btn-outline-dark">Volver al catálogo</a>
         </div>
     </div>
 </section>
+
+<!-- Valoraciones -->
+<section id="valoraciones" class="container-lg pb-5">
+    <h2 class="section-title mb-4">Valoraciones</h2>
+
+    @if (TempData["MensajeValoracion"] is string exito)
+    {
+        <div class="alert alert-success" role="status">@exito</div>
+    }
+    @if (TempData["ErrorValoracion"] is string error)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="border rounded-4 p-4 text-center">
+                <p class="display-4 fw-bold mb-0">@FormatoHelper.Promedio(producto.PromedioValoracion)</p>
+                <partial name="_Estrellas" model="producto.PromedioValoracion" />
+                <p class="text-body-tertiary mb-0">@producto.CantidadValoraciones @(producto.CantidadValoraciones == 1 ? "valoración" : "valoraciones")</p>
+            </div>
+
+            <div class="border rounded-4 p-4 mt-3">
+                @if (Model.Permiso?.PuedeValorar == true)
+                {
+                    <h3 class="fs-5">@(Model.Permiso.Puntuacion.HasValue ? "Editar mi valoración" : "Valorar este producto")</h3>
+                    <form asp-action="Valorar" method="post" id="formValoracion">
+                        <input type="hidden" name="ProductoId" value="@producto.ProductoId">
+
+                        <fieldset class="mb-3">
+                            <legend class="form-label fs-6 mb-1">Su calificación</legend>
+                            <div class="selector-estrellas">
+                                @for (var i = 5; i >= 1; i--)
+                                {
+                                    <input type="radio" name="Puntuacion" id="estrella@(i)" value="@i" checked="@(Model.Permiso.Puntuacion == i)" required>
+                                    <label for="estrella@(i)" title="@i de 5">★</label>
+                                }
+                            </div>
+                        </fieldset>
+
+                        <div class="mb-3">
+                            <label for="comentario" class="form-label">Comentario (opcional)</label>
+                            <textarea id="comentario" name="Comentario" class="form-control" rows="3" maxlength="250">@Model.Permiso.Comentario</textarea>
+                            <div class="form-text"><span id="contadorComentario">0</span>/250</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Guardar valoración</button>
+                    </form>
+                }
+                else if (Model.Permiso != null)
+                {
+                    <p class="mb-0 text-body-tertiary">Podrá valorar este producto cuando reciba un pedido que lo incluya.</p>
+                }
+                else if (!Context.Session.EstaAutenticado())
+                {
+                    <p class="mb-2 text-body-tertiary">¿Ya compró este producto?</p>
+                    <a asp-controller="Cuenta" asp-action="IniciarSesion" class="btn btn-outline-dark w-100">Inicie sesión para valorarlo</a>
+                }
+                else
+                {
+                    <p class="mb-0 text-body-tertiary">Las valoraciones las hacen los clientes que recibieron el producto.</p>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            @if (Model.Valoraciones.Count == 0)
+            {
+                <p class="text-body-tertiary">Todavía nadie ha valorado este producto.</p>
+            }
+            else
+            {
+                <ul class="list-unstyled mb-0">
+                    @foreach (var valoracion in Model.Valoraciones)
+                    {
+                        <li class="border-bottom py-3">
+                            <div class="d-flex justify-content-between flex-wrap gap-2">
+                                <strong>@valoracion.NombreUsuario</strong>
+                                <small class="text-body-tertiary">@FormatoHelper.FechaLarga(valoracion.Fecha)</small>
+                            </div>
+                            <partial name="_Estrellas" model="(decimal)valoracion.Puntuacion" />
+                            @if (!string.IsNullOrWhiteSpace(valoracion.Comentario))
+                            {
+                                <p class="mb-0 mt-1">@valoracion.Comentario</p>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</section>
+
+@if (Model.Relacionados.Count > 0)
+{
+    <partial name="_CarruselProductos" model='("relacionados-productos", "También en " + producto.CategoriaNombre, (string?)null, Url.Action("Index", new { categoriaId = producto.CategoriaId }) + "#catalogo", Model.Relacionados)' />
+}
+
+@section Scripts {
+    <script src="~/js/catalogo.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            const comentario = document.getElementById("comentario");
+            const contador = document.getElementById("contadorComentario");
+            if (!comentario) return;
+            const actualizar = () => contador.textContent = comentario.value.length;
+            comentario.addEventListener("input", actualizar);
+            actualizar();
+        })();
+    </script>
+}

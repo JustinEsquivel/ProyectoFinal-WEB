@@ -12,7 +12,7 @@ Supermercado ficticio con pedidos para retiro. ASP.NET Core 10 (MVC + Web API), 
 
 ## Cómo levantarlo
 
-1. **Base de datos:** en SSMS ejecute `BD/01_SuperTico_BD.sql` y luego **todos** los `BD/0X_SP_*.sql` en orden (02, 03, 04...).
+1. **Base de datos:** en SSMS ejecute `BD/01_SuperTico_BD.sql` y luego **todos** los `BD/XX_SP_*.sql` en orden (02, 03, 04... y 11), como indica `BD/Orden.txt`.
    (El 01 borra y recrea la base; los SP se pueden ejecutar las veces que quiera.)
    Si necesita pedidos para probar, ejecute al final `BD/99_Datos_Prueba_Pedidos.sql`: crea 4 pedidos del cliente de prueba, uno en cada estado.
 2. **Cadena de conexión:** la API usa `Server=localhost`. Si su SQL Server tiene otro nombre (por ejemplo `localhost\SQL2025` o `localhost\SQLEXPRESS`), cree el archivo
@@ -51,6 +51,14 @@ Todo lo que mueve existencias ya está hecho. **No lo vuelvan a programar; llám
 
 - El modelo `PedidoDetalleViewModel` (WEB, `Models/Pedidos`) ya sirve para mostrar el detalle en Mis pedidos y en el admin.
 - Estados (ids fijos): 1 Pendiente, 2 En preparación, 3 Listo para retiro, 4 Entregado, 5 Cancelado.
+
+### Catálogo, ofertas y valoraciones (`api/Catalogo`, `api/Valoracion`; scripts `05` y `11`)
+
+- **Descuento:** `Producto.PorcentajeDescuento` (0–90). El admin lo edita en «Productos e inventario». El precio que se cobra sale siempre de `dbo.fn_Producto_PrecioFinal` (catálogo, carrito y `sp_Pedido_Confirmar`), así que **no calculen el descuento a mano**: usen `PrecioFinal` (catálogo) o `Precio` (carrito, ya rebajado).
+- `GET Catalogo/Productos?busqueda=&categoriaId=&soloOfertas=&orden=&top=`: `orden` = `nombre`, `recientes`, `populares`, `valoracion`, `precio_asc` o `precio_desc`. Cada producto trae `PrecioFinal`, `PromedioValoracion`, `CantidadValoraciones` y `UnidadesVendidas`.
+- `GET Catalogo/Categorias` (con imagen y cantidad de productos) y `GET Catalogo/Resumen` (números del inicio).
+- **Valoraciones:** `GET Valoracion/Producto/{id}` (público), `GET Valoracion/Permiso/{id}` y `POST Valoracion/Guardar` (Cliente). Solo valora quien recibió el producto en un pedido «Entregado»; una valoración por cliente y producto (se puede editar).
+- **WEB:** la tarjeta de producto es un parcial reutilizable: `<partial name="_TarjetaProducto" model="producto" />`. Para precios use `FormatoHelper.Colones(monto)`.
 
 ### Notificaciones en tiempo real (SignalR)
 
