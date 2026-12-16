@@ -27,7 +27,7 @@ public class CarritoController(HttpClient httpClient, IConfiguration configurati
             Productos = productos ?? new List<CarritoProductoViewModel>()
         };
 
-        return View(modelo);
+        return EsActualizacion() ? PartialView("_Contenido", modelo) : View(modelo);
     }
 
     [HttpPost]
@@ -37,12 +37,20 @@ public class CarritoController(HttpClient httpClient, IConfiguration configurati
         return Guardar(modelo, "Agregar");
     }
 
+    #region Actualización de cantidades
+
+    /// <summary>Identifica las solicitudes que solo necesitan el contenido del carrito.</summary>
+    private bool EsActualizacion() => Request.Headers["X-Requested-With"] == "XMLHttpRequest";
+
+    /// <summary>Guarda la cantidad y vuelve a consultar precios, disponibilidad y total.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Modificar(CarritoCantidadViewModel modelo)
     {
         return Guardar(modelo, "Modificar");
     }
+
+    #endregion
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -63,6 +71,7 @@ public class CarritoController(HttpClient httpClient, IConfiguration configurati
     {
         if (!ModelState.IsValid)
         {
+            if (EsActualizacion()) return BadRequest("Ingrese una cantidad entera mayor que cero.");
             TempData["ErrorCarrito"] = "Seleccione un producto y una cantidad entera mayor que cero.";
             return RedirectToAction(nameof(Index));
         }
@@ -75,9 +84,13 @@ public class CarritoController(HttpClient httpClient, IConfiguration configurati
 
         if (respuesta.StatusCode == HttpStatusCode.BadRequest)
         {
+            if (EsActualizacion()) return BadRequest(await respuesta.Content.ReadAsStringAsync());
             TempData["ErrorCarrito"] = await respuesta.Content.ReadAsStringAsync();
             return RedirectToAction(nameof(Index));
         }
+
+        if (EsActualizacion() && respuesta.IsSuccessStatusCode)
+            return await Index();
 
         return ProcesarRespuesta(respuesta, "Carrito actualizado correctamente.");
     }

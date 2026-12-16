@@ -1,0 +1,20 @@
+@model ProyectoFinal_WEB.Models.Pedidos.PedidoDetalleViewModel
+@{ ViewData["Title"] = "Detalle del pedido"; }
+<section class="container py-5">
+    <a asp-action="Index">Volver a mis pedidos</a>
+    <h1 class="my-4">Detalle del pedido</h1>
+    <partial name="_Resumen" model="Model.Pedido" />
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Producto</th><th>Cantidad</th><th>Precio unitario</th><th>Subtotal</th></tr></thead>
+            <tbody>
+                @foreach (var linea in Model.Lineas)
+                {
+                    <tr><td>@linea.Nombre</td><td>@linea.Cantidad</td>
+                        <td>₡@linea.PrecioUnitario.ToString("N2")</td><td>₡@linea.Subtotal.ToString("N2")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Cancelar" />
+</section>

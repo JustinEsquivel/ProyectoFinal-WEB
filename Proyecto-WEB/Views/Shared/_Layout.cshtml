@@ -1,4 +1,4 @@
-﻿@inject IConfiguration Configuration
+@inject IConfiguration Configuration
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -189,6 +189,10 @@
                                     <li><span class="dropdown-item-text fw-bold">@Context.Session.GetString(SesionHelper.NombreUsuario)</span></li>
                                     <li><span class="dropdown-item-text small text-muted">@Context.Session.GetString(SesionHelper.Rol)</span></li>
                                     <li><hr class="dropdown-divider"></li>
+                                    @if (Context.Session.GetString(SesionHelper.Rol) == SesionHelper.RolCliente)
+                                    {
+                                        <li><a asp-controller="MisPedidos" asp-action="Index" class="dropdown-item">Mis pedidos</a></li>
+                                    }
                                     <li><a asp-controller="Cuenta" asp-action="CambiarContrasena" class="dropdown-item">Cambiar contraseña</a></li>
                                     <li><a asp-controller="Cuenta" asp-action="CerrarSesion" class="dropdown-item">Cerrar sesión</a></li>
                                 </ul>
