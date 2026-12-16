@@ -19,9 +19,18 @@ namespace ProyectoFinal_WEB.Models.Pedidos
 
         public decimal Total => Productos.Sum(producto => producto.Subtotal);
 
-        public DateTime FechaMinima => DateTime.Today;
+        /// <summary>Hora (0-23) en que cierra el supermercado. La asigna el controlador desde Variables:HoraCierre.</summary>
+        public int HoraCierre { get; set; } = 20;
+
+        /// <summary>Indica si ya pasó la hora de cierre de hoy: en ese caso el retiro es a partir de mañana.</summary>
+        public bool YaCerro => DateTime.Now.Hour >= HoraCierre;
+
+        public DateTime FechaMinima => YaCerro ? DateTime.Today.AddDays(1) : DateTime.Today;
 
         public DateTime FechaMaxima => DateTime.Today.AddDays(DiasMaximosRetiro);
+
+        /// <summary>Hora de cierre en formato de 12 horas, por ejemplo "8:00 p. m.".</summary>
+        public string HoraCierreTexto => DateTime.Today.AddHours(HoraCierre).ToString("h:mm tt", new System.Globalization.CultureInfo("es-CR"));
     }
 
     /// <summary>Respuesta de api/Pedido/Confirmar.</summary>

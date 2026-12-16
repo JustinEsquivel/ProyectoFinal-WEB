@@ -1,0 +1,69 @@
+﻿@model ProductoCatalogoViewModel
+@*
+    Tarjeta de producto con el estilo de la plantilla: imagen, nombre, estrellas,
+    precio en colones (tachado si tiene descuento) y botón para agregar al carrito.
+    ViewData["EnCarrusel"] = true agrega la clase swiper-slide.
+*@
+@{
+    var enCarrusel = ViewData["EnCarrusel"] as bool? == true;
+}
+
+<div class="product-item h-100 d-flex flex-column @(enCarrusel ? "swiper-slide" : "")">
+    @if (Model.Agotado)
+    {
+        <span class="badge bg-danger position-absolute m-3 top-0 end-0">Agotado</span>
+    }
+
+    <figure>
+        <a asp-controller="Home" asp-action="Detalle" asp-route-id="@Model.ProductoId" title="Ver @Model.Nombre">
+            <img src="@(string.IsNullOrWhiteSpace(Model.ImagenUrl) ? "/images/sin-imagen.svg" : Model.ImagenUrl)"
+                 alt="@Model.Nombre" class="tab-image @(Model.Agotado ? "opacity-50" : "")" loading="lazy">
+        </a>
+    </figure>
+
+    <div class="d-flex flex-column text-center flex-grow-1">
+        <p class="text-body-tertiary small mb-1">@Model.CategoriaNombre</p>
+        <h3 class="fs-6 fw-normal">
+            <a asp-controller="Home" asp-action="Detalle" asp-route-id="@Model.ProductoId" class="text-dark text-decoration-none">@Model.Nombre</a>
+        </h3>
+
+        <div>
+            <partial name="_Estrellas" model="Model.PromedioValoracion" />
+            <span class="small">(@Model.CantidadValoraciones)</span>
+        </div>
+
+        <div class="d-flex justify-content-center align-items-center gap-2 my-1">
+            @if (Model.TieneDescuento)
+            {
+                <del class="text-body-tertiary">@FormatoHelper.Colones(Model.Precio)</del>
+            }
+            <span class="text-dark fw-semibold">@FormatoHelper.Colones(Model.PrecioFinal)</span>
+            @if (Model.TieneDescuento)
+            {
+                <span class="badge border border-dark-subtle rounded-0 fw-normal px-1 fs-7 lh-1 text-body-tertiary">@Model.PorcentajeDescuento % DESC.</span>
+            }
+        </div>
+
+        <div class="button-area p-3 pt-0 mt-auto">
+            @if (Model.Agotado)
+            {
+                <button type="button" class="btn btn-outline-secondary rounded-1 p-2 fs-7 w-100 mt-2" disabled>Sin existencias</button>
+            }
+            else
+            {
+                <form asp-controller="Carrito" asp-action="Agregar" method="post" class="row g-1 mt-2">
+                    <input type="hidden" name="ProductoId" value="@Model.ProductoId">
+                    <div class="col-4">
+                        <input type="number" name="Cantidad" value="1" min="1" max="@Model.Existencias" step="1" required
+                               class="form-control border-dark-subtle input-number quantity" aria-label="Cantidad de @Model.Nombre">
+                    </div>
+                    <div class="col-8">
+                        <button type="submit" class="btn btn-primary rounded-1 p-2 fs-7 btn-cart w-100">
+                            <svg width="18" height="18" aria-hidden="true"><use xlink:href="#cart"></use></svg> Agregar
+                        </button>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+</div>

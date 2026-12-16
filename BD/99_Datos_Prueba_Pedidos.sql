@@ -12,7 +12,8 @@ GO
 SET NOCOUNT ON;
 
 DECLARE @UsuarioId int = (SELECT UsuarioId FROM dbo.Usuario WHERE Correo = 'cliente@supertico.com');
-DECLARE @CarritoId int, @Fecha date = CAST(GETDATE() AS date), @Paso int = 1;
+-- Retiro mañana: así funciona aunque el script se ejecute después de la hora de cierre
+DECLARE @CarritoId int, @Fecha date = DATEADD(DAY, 1, CAST(GETDATE() AS date)), @Paso int = 1;
 DECLARE @Resultado TABLE (PedidoId int, Mensaje nvarchar(max));
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Carrito WHERE UsuarioId = @UsuarioId)

@@ -58,6 +58,7 @@ CREATE TABLE [dbo].[Categoria](
 	[CategoriaId]	[int] IDENTITY(1,1) NOT NULL,
 	[Nombre]		[varchar](100) NOT NULL,
 	[Descripcion]	[varchar](250) NULL,
+	[ImagenUrl]		[varchar](300) NULL,
  CONSTRAINT [PK_Categoria] PRIMARY KEY CLUSTERED ([CategoriaId] ASC),
  CONSTRAINT [UK_Categoria_Nombre] UNIQUE ([Nombre])
 )
@@ -72,11 +73,23 @@ CREATE TABLE [dbo].[Producto](
 	[Existencias]	[int] NOT NULL,
 	[ImagenUrl]		[varchar](300) NULL,
 	[Activo]		[bit] NOT NULL CONSTRAINT [DF_Producto_Activo] DEFAULT (1),
+	[PorcentajeDescuento] [tinyint] NOT NULL CONSTRAINT [DF_Producto_PorcentajeDescuento] DEFAULT (0),
  CONSTRAINT [PK_Producto] PRIMARY KEY CLUSTERED ([ProductoId] ASC),
  CONSTRAINT [FK_Producto_Categoria] FOREIGN KEY ([CategoriaId]) REFERENCES [dbo].[Categoria]([CategoriaId]),
  CONSTRAINT [CK_Producto_Precio] CHECK ([Precio] > 0),
- CONSTRAINT [CK_Producto_Existencias] CHECK ([Existencias] >= 0)
+ CONSTRAINT [CK_Producto_Existencias] CHECK ([Existencias] >= 0),
+ CONSTRAINT [CK_Producto_PorcentajeDescuento] CHECK ([PorcentajeDescuento] BETWEEN 0 AND 90)
 )
+GO
+
+/* Precio que se cobra: el precio con el descuento aplicado, redondeado al colón.
+   La usan el catálogo, el carrito y la confirmación del pedido, para que siempre coincidan. */
+CREATE FUNCTION [dbo].[fn_Producto_PrecioFinal] (@Precio decimal(10, 2), @PorcentajeDescuento tinyint)
+RETURNS decimal(10, 2)
+AS
+BEGIN
+	RETURN CAST(ROUND(@Precio * (100 - @PorcentajeDescuento) / 100.0, 0) AS decimal(10, 2));
+END
 GO
 
 CREATE TABLE [dbo].[Carrito](
@@ -135,6 +148,23 @@ CREATE TABLE [dbo].[PedidoDetalle](
 )
 GO
 
+/* Valoraciones de 1 a 5 estrellas. Un cliente valora un producto una sola vez (puede cambiarla)
+   y solo si lo recibió en un pedido "Entregado" (se valida en sp_Valoracion_Guardar). */
+CREATE TABLE [dbo].[Valoracion](
+	[ValoracionId]	[int] IDENTITY(1,1) NOT NULL,
+	[ProductoId]	[int] NOT NULL,
+	[UsuarioId]		[int] NOT NULL,
+	[Puntuacion]	[tinyint] NOT NULL,
+	[Comentario]	[varchar](250) NULL,
+	[Fecha]			[datetime] NOT NULL CONSTRAINT [DF_Valoracion_Fecha] DEFAULT (GETDATE()),
+ CONSTRAINT [PK_Valoracion] PRIMARY KEY CLUSTERED ([ValoracionId] ASC),
+ CONSTRAINT [UK_Valoracion_Producto_Usuario] UNIQUE ([ProductoId], [UsuarioId]),
+ CONSTRAINT [FK_Valoracion_Producto] FOREIGN KEY ([ProductoId]) REFERENCES [dbo].[Producto]([ProductoId]),
+ CONSTRAINT [FK_Valoracion_Usuario] FOREIGN KEY ([UsuarioId]) REFERENCES [dbo].[Usuario]([UsuarioId]),
+ CONSTRAINT [CK_Valoracion_Puntuacion] CHECK ([Puntuacion] BETWEEN 1 AND 5)
+)
+GO
+
 /* Registro de errores del sistema (requisito técnico del proyecto).
    La llena el middleware de la API y el ErrorController de la WEB. */
 CREATE TABLE [dbo].[BitacoraError](
@@ -173,20 +203,24 @@ GO
 /* Contraseñas guardadas con PBKDF2-SHA256 (mismo formato que SeguridadService de la API) */
 INSERT [dbo].[Usuario] ([NombreUsuario], [Correo], [Contrasena], [RolId]) VALUES
 	('Administrador SúperTico', 'admin@supertico.com',   '0eCiOoAgTXICGc9d3KrXMx8fGqKAVdXYy7Cdh+HPRCeWR61dK6d5ucw2jrydrY4o', 1),
-	('Cliente de Prueba',       'cliente@supertico.com', 'KP1ZMGIssxCxZ+lde3Yi9dI5UXihmJZTx5kUW9QzfITqjHU8/YSFpgZiFjpICb4U', 2)
+	('Cliente de Prueba',       'cliente@supertico.com', 'KP1ZMGIssxCxZ+lde3Yi9dI5UXihmJZTx5kUW9QzfITqjHU8/YSFpgZiFjpICb4U', 2),
+	-- Clientes para las valoraciones de prueba (misma contraseña: Cliente123)
+	('María Rodríguez',         'maria@supertico.com',   'KP1ZMGIssxCxZ+lde3Yi9dI5UXihmJZTx5kUW9QzfITqjHU8/YSFpgZiFjpICb4U', 2),
+	('José Vargas',             'jose@supertico.com',    'KP1ZMGIssxCxZ+lde3Yi9dI5UXihmJZTx5kUW9QzfITqjHU8/YSFpgZiFjpICb4U', 2),
+	('Ana Solís',               'ana@supertico.com',     'KP1ZMGIssxCxZ+lde3Yi9dI5UXihmJZTx5kUW9QzfITqjHU8/YSFpgZiFjpICb4U', 2)
 GO
 
 SET IDENTITY_INSERT [dbo].[Categoria] ON
-INSERT [dbo].[Categoria] ([CategoriaId], [Nombre], [Descripcion]) VALUES
-	(1, 'Frutas y verduras',  'Productos frescos de temporada'),
-	(2, 'Carnes y pescados',  'Carnes, pollo y mariscos'),
-	(3, 'Lácteos',            'Leche, quesos y derivados'),
-	(4, 'Panadería',          'Pan fresco y repostería'),
-	(5, 'Bebidas',            'Jugos, refrescos y agua'),
-	(6, 'Abarrotes',          'Granos, pastas y productos básicos'),
-	(7, 'Snacks y dulces',    'Chocolates, frutos secos y golosinas'),
-	(8, 'Mascotas',           'Alimento y accesorios para mascotas'),
-	(9, 'Limpieza',           'Artículos de limpieza para el hogar')
+INSERT [dbo].[Categoria] ([CategoriaId], [Nombre], [Descripcion], [ImagenUrl]) VALUES
+	(1, 'Frutas y verduras',  'Productos frescos de temporada',         '/images/category-thumb-1.jpg'),
+	(2, 'Carnes y pescados',  'Carnes, pollo y mariscos',               '/images/category-thumb-5.jpg'),
+	(3, 'Lácteos',            'Leche, quesos y derivados',              '/images/category-thumb-7.jpg'),
+	(4, 'Panadería',          'Pan fresco y repostería',                '/images/category-thumb-8.jpg'),
+	(5, 'Bebidas',            'Jugos, refrescos y agua',                '/images/category-thumb-3.jpg'),
+	(6, 'Abarrotes',          'Granos, pastas y productos básicos',     '/images/category-thumb-4.jpg'),
+	(7, 'Snacks y dulces',    'Chocolates, frutos secos y golosinas',   '/images/category-thumb-2.jpg'),
+	(8, 'Mascotas',           'Alimento y accesorios para mascotas',    '/images/product-thumb-11.png'),
+	(9, 'Limpieza',           'Artículos de limpieza para el hogar',    NULL)
 SET IDENTITY_INSERT [dbo].[Categoria] OFF
 GO
 
@@ -210,4 +244,51 @@ INSERT [dbo].[Producto] ([CategoriaId], [Nombre], [Descripcion], [Precio], [Exis
 	(7, 'Pistachos',                   'Pistachos tostados y salados, 150 g.',           2900.00, 4,  '/images/product-thumb-25.png'),
 	(8, 'Alimento para perro adulto',  'Alimento seco para perro, 2 kg.',                6500.00, 9,  '/images/product-thumb-11.png'),
 	(9, 'Detergente líquido',          'Detergente para ropa, 1 L.',                     2300.00, 0,  NULL)
+GO
+
+/* Productos en oferta (el admin los cambia en «Productos e inventario») */
+UPDATE [dbo].[Producto] SET [PorcentajeDescuento] = 15 WHERE [Nombre] = 'Tomate';
+UPDATE [dbo].[Producto] SET [PorcentajeDescuento] = 10 WHERE [Nombre] = 'Hongos frescos';
+UPDATE [dbo].[Producto] SET [PorcentajeDescuento] = 20 WHERE [Nombre] = 'Queso amarillo';
+UPDATE [dbo].[Producto] SET [PorcentajeDescuento] = 25 WHERE [Nombre] = 'Jugo de frutas mixtas';
+UPDATE [dbo].[Producto] SET [PorcentajeDescuento] = 30 WHERE [Nombre] = 'Bombones de chocolate';
+UPDATE [dbo].[Producto] SET [PorcentajeDescuento] = 10 WHERE [Nombre] = 'Alimento para perro adulto';
+GO
+
+/* Valoraciones de prueba de los clientes */
+INSERT [dbo].[Valoracion] ([ProductoId], [UsuarioId], [Puntuacion], [Comentario])
+SELECT P.ProductoId, U.UsuarioId, V.Puntuacion, V.Comentario
+FROM (VALUES
+	('Brócoli',                    'maria@supertico.com', 5, 'Muy fresco, llegó en excelente estado.'),
+	('Brócoli',                    'jose@supertico.com',  4, 'Buen tamaño y buen precio.'),
+	('Brócoli',                    'ana@supertico.com',   5, NULL),
+	('Tomate',                     'maria@supertico.com', 4, 'Bien maduros, ideales para salsa.'),
+	('Tomate',                     'ana@supertico.com',   3, 'Uno venía un poco golpeado.'),
+	('Chile dulce rojo',           'jose@supertico.com',  5, NULL),
+	('Lechuga americana',          'ana@supertico.com',   4, 'Fresca y crujiente.'),
+	('Hongos frescos',             'maria@supertico.com', 5, 'Perfectos para pasta.'),
+	('Hongos frescos',             'jose@supertico.com',  4, NULL),
+	('Pescado entero',             'jose@supertico.com',  5, 'La corvina estaba muy fresca.'),
+	('Queso amarillo',             'maria@supertico.com', 5, 'El mejor queso para el gallo pinto.'),
+	('Queso amarillo',             'ana@supertico.com',   4, NULL),
+	('Queso amarillo',             'jose@supertico.com',  5, NULL),
+	('Pan baguette',               'ana@supertico.com',   5, 'Recién horneado, crujiente por fuera.'),
+	('Pan baguette',               'maria@supertico.com', 4, NULL),
+	('Pan artesanal',              'jose@supertico.com',  4, 'Rico, aunque un poco pequeño.'),
+	('Jugo de naranja',            'maria@supertico.com', 5, 'Sabe a naranja recién exprimida.'),
+	('Jugo de naranja',            'jose@supertico.com',  4, NULL),
+	('Jugo de frutas mixtas',      'ana@supertico.com',   4, NULL),
+	('Jugo en lata',               'jose@supertico.com',  3, 'Muy dulce para mi gusto.'),
+	('Pasta corta',                'ana@supertico.com',   4, NULL),
+	('Arroz 99% grano entero',     'maria@supertico.com', 5, 'Grano entero de verdad.'),
+	('Arroz 99% grano entero',     'jose@supertico.com',  5, NULL),
+	('Arroz 99% grano entero',     'ana@supertico.com',   4, NULL),
+	('Bombones de chocolate',      'maria@supertico.com', 5, 'Excelente para regalar.'),
+	('Bombones de chocolate',      'ana@supertico.com',   5, NULL),
+	('Pistachos',                  'jose@supertico.com',  4, 'Bien tostados.'),
+	('Alimento para perro adulto', 'ana@supertico.com',   5, 'A mi perro le encanta.'),
+	('Alimento para perro adulto', 'jose@supertico.com',  4, NULL)
+) AS V (Producto, Correo, Puntuacion, Comentario)
+INNER JOIN [dbo].[Producto] P ON P.Nombre = V.Producto
+INNER JOIN [dbo].[Usuario] U ON U.Correo = V.Correo;
 GO

@@ -1,0 +1,65 @@
+/* SúperTico - ajustes del catálogo sobre el estilo de la plantilla */
+
+/* Imágenes de categoría del mismo tamaño aunque los archivos sean distintos */
+.category-carousel .categoria-imagen {
+  width: 100%;
+  max-width: 150px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  background: #f7f7f7;
+}
+
+/* Tarjetas: misma altura de imagen en el carrusel y en la cuadrícula */
+.product-item figure img {
+  width: 100%;
+  height: 180px;
+  object-fit: contain;
+}
+.product-item .badge.position-absolute {
+  z-index: 2;
+}
+
+/* En la cuadrícula el botón de agregar siempre se ve (la plantilla lo muestra solo al pasar el mouse) */
+.catalogo-grilla .product-item .button-area {
+  display: block;
+  position: static;
+  background: transparent;
+}
+
+/* En pantallas táctiles no existe el "hover": se muestra siempre */
+@media (hover: none) {
+  .product-item .button-area {
+    display: block;
+    position: static;
+  }
+}
+
+/* Estrellas del formulario de valoración (de derecha a izquierda para pintar las anteriores) */
+.selector-estrellas {
+  display: inline-flex;
+  flex-direction: row-reverse;
+  gap: 4px;
+}
+.selector-estrellas input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.selector-estrellas label {
+  cursor: pointer;
+  color: #d9d9d9;
+  font-size: 2rem;
+  line-height: 1;
+  transition: color .15s;
+}
+.selector-estrellas label:hover,
+.selector-estrellas label:hover ~ label,
+.selector-estrellas input:checked ~ label {
+  color: #ffc107;
+}
+.selector-estrellas input:focus-visible + label {
+  outline: 2px solid #212529;
+  outline-offset: 2px;
+  border-radius: 4px;
+}

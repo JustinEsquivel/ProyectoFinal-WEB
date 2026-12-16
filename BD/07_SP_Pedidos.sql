@@ -18,7 +18,8 @@ GO
    Devuelve una fila: PedidoId (> 0 si se creó) y Mensaje (NULL si todo salió bien). */
 CREATE OR ALTER PROCEDURE [dbo].[sp_Pedido_Confirmar]
 	@UsuarioId		int,
-	@FechaRetiro	date
+	@FechaRetiro	date,
+	@HoraCierre		int = 20
 AS
 BEGIN
 	SET NOCOUNT ON;
@@ -26,7 +27,14 @@ BEGIN
 
 	DECLARE @Hoy date = CAST(GETDATE() AS date);
 
-	-- Regla de negocio: la fecha de retiro va de hoy a los siguientes 7 días
+	-- Regla de negocio: la fecha de retiro va de hoy a los siguientes 7 días.
+	-- Si ya pasó la hora de cierre del supermercado, el retiro es a partir de mañana.
+	IF DATEPART(HOUR, GETDATE()) >= @HoraCierre AND @FechaRetiro = @Hoy
+	BEGIN
+		SELECT 0 AS PedidoId, CONCAT(N'El supermercado ya cerró (cierra a las ', @HoraCierre, N':00). Elija una fecha de retiro a partir de mañana.') AS Mensaje;
+		RETURN;
+	END
+
 	IF @FechaRetiro IS NULL OR @FechaRetiro < @Hoy OR @FechaRetiro > DATEADD(DAY, 7, @Hoy)
 	BEGIN
 		SELECT 0 AS PedidoId, N'La fecha de retiro debe estar entre hoy y los próximos 7 días.' AS Mensaje;
@@ -87,8 +95,9 @@ BEGIN
 		RETURN;
 	END
 
+	-- Se cobra el precio con descuento (el mismo que se muestra en el catálogo y el carrito)
 	DECLARE @Total decimal(10, 2);
-	SELECT	@Total = SUM(D.Cantidad * P.Precio)
+	SELECT	@Total = SUM(D.Cantidad * dbo.fn_Producto_PrecioFinal(P.Precio, P.PorcentajeDescuento))
 	FROM	dbo.CarritoDetalle D
 	INNER JOIN dbo.Producto P ON P.ProductoId = D.ProductoId
 	WHERE	D.CarritoId = @CarritoId;
@@ -100,7 +109,7 @@ BEGIN
 
 	-- PrecioUnitario guarda el precio del momento: si después cambia el catálogo, el pedido no cambia
 	INSERT INTO dbo.PedidoDetalle (PedidoId, ProductoId, Cantidad, PrecioUnitario)
-	SELECT	@PedidoId, D.ProductoId, D.Cantidad, P.Precio
+	SELECT	@PedidoId, D.ProductoId, D.Cantidad, dbo.fn_Producto_PrecioFinal(P.Precio, P.PorcentajeDescuento)
 	FROM	dbo.CarritoDetalle D
 	INNER JOIN dbo.Producto P ON P.ProductoId = D.ProductoId
 	WHERE	D.CarritoId = @CarritoId;

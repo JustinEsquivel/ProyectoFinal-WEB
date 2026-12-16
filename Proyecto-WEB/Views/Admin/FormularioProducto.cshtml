@@ -36,6 +36,13 @@
         </div>
 
         <div class="mb-3">
+            <label asp-for="PorcentajeDescuento" class="form-label">Descuento (%)</label>
+            <input asp-for="PorcentajeDescuento" type="number" min="0" max="90" step="1" class="form-control" />
+            <div class="form-text">0 = sin descuento. Con descuento, el producto aparece en «Ofertas» y se cobra el precio rebajado.</div>
+            <span asp-validation-for="PorcentajeDescuento" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
             <label asp-for="Existencias" class="form-label">Existencias</label>
             <input asp-for="Existencias" type="number" min="0" class="form-control" />
             <span asp-validation-for="Existencias" class="text-danger"></span>

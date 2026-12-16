@@ -1,4 +1,4 @@
-@inject IConfiguration Configuration
+﻿@inject IConfiguration Configuration
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -8,15 +8,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="format-detection" content="telephone=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="author" content="">
-    <meta name="keywords" content="">
-    <meta name="description" content="">
+    <meta name="description" content="Súper Tico: supermercado con pedidos en línea para retirar en tienda.">
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@9/swiper-bundle.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-KK94CHFLLe+nY2dmCWGMq91rCGa5gtU4mk92HdvYe+M/SXH301p5ILy+dN9+nJOZ" crossorigin="anonymous">
     <link rel="stylesheet" type="text/css" href="~/css/vendor.css">
     <link rel="stylesheet" type="text/css" href="~/css/style.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/account.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/catalogo.css" asp-append-version="true">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -204,11 +203,6 @@
                             </li>
                         }
                         <li>
-                            <a href="#" class="p-2 mx-1">
-                                <svg width="24" height="24"><use xlink:href="#wishlist"></use></svg>
-                            </a>
-                        </li>
-                        <li>
                             <a asp-controller="Carrito" asp-action="Index" class="p-2 mx-1" aria-label="Ver carrito">
                                 <svg width="24" height="24"><use xlink:href="#shopping-bag"></use></svg>
                             </a>
@@ -224,126 +218,59 @@
 
     <footer class="py-5">
         <div class="container-lg">
-            <div class="row">
+            <div class="row g-4">
 
-                <div class="col-lg-3 col-md-6 col-sm-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="footer-menu">
-                        <img src="~/images/logo.png" asp-append-version="true" width="240" alt="Súper Tico" class="img-fluid">
-                        <div class="social-links mt-3">
-                            <ul class="d-flex list-unstyled gap-2">
-                                <li>
-                                    <a href="#" class="btn btn-outline-light">
-                                        <svg width="16" height="16"><use xlink:href="#facebook"></use></svg>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="#" class="btn btn-outline-light">
-                                        <svg width="16" height="16"><use xlink:href="#twitter"></use></svg>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="#" class="btn btn-outline-light">
-                                        <svg width="16" height="16"><use xlink:href="#youtube"></use></svg>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="#" class="btn btn-outline-light">
-                                        <svg width="16" height="16"><use xlink:href="#instagram"></use></svg>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="#" class="btn btn-outline-light">
-                                        <svg width="16" height="16"><use xlink:href="#amazon"></use></svg>
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
+                        <img src="~/images/logo.png" asp-append-version="true" width="240" alt="SÃºper Tico" class="img-fluid">
+                        <p class="mt-3">Supermercado con pedidos en lÃ­nea para retirar en tienda. Usted compra desde la pÃ¡gina y nosotros lo alistamos.</p>
                     </div>
                 </div>
 
-                <div class="col-md-2 col-sm-6">
+                <div class="col-lg-2 col-md-6 col-6">
                     <div class="footer-menu">
-                        <h5 class="widget-title">Súper Tico</h5>
+                        <h5 class="widget-title">Comprar</h5>
                         <ul class="menu-list list-unstyled">
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Sobre nosotros</a>
-                            </li>
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Condiciones </a>
-                            </li>
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Nuestro blog</a>
-                            </li>
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Empleo</a>
-                            </li>
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Programa de afiliados</a>
-                            </li>
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Prensa</a>
-                            </li>
+                            <li class="menu-item"><a asp-controller="Home" asp-action="Index" asp-fragment="catalogo" class="nav-link">CatÃ¡logo</a></li>
+                            <li class="menu-item"><a asp-controller="Home" asp-action="Index" asp-route-ofertas="true" asp-fragment="catalogo" class="nav-link">Ofertas</a></li>
+                            <li class="menu-item"><a asp-controller="Home" asp-action="Index" asp-route-orden="populares" asp-fragment="catalogo" class="nav-link">MÃ¡s vendidos</a></li>
+                            <li class="menu-item"><a asp-controller="Home" asp-action="Index" asp-route-orden="recientes" asp-fragment="catalogo" class="nav-link">ReciÃ©n llegados</a></li>
                         </ul>
                     </div>
                 </div>
-                <div class="col-md-2 col-sm-6">
+
+                <div class="col-lg-2 col-md-6 col-6">
                     <div class="footer-menu">
-                        <h5 class="widget-title">Enlaces rápidos</h5>
+                        <h5 class="widget-title">Mi cuenta</h5>
                         <ul class="menu-list list-unstyled">
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Ofertas</a>
-                            </li>
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Cupones de descuento</a>
-                            </li>
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Tiendas</a>
-                            </li>
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Rastrear pedido</a>
-                            </li>
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Tienda</a>
-                            </li>
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Información</a>
-                            </li>
+                            @if (Context.Session.EstaAutenticado())
+                            {
+                                if (!Context.Session.EsAdministrador())
+                                {
+                                    <li class="menu-item"><a asp-controller="Carrito" asp-action="Index" class="nav-link">Mi carrito</a></li>
+                                }
+                                <li class="menu-item"><a asp-controller="Cuenta" asp-action="CambiarContrasena" class="nav-link">Cambiar contraseÃ±a</a></li>
+                                <li class="menu-item"><a asp-controller="Cuenta" asp-action="CerrarSesion" class="nav-link">Cerrar sesiÃ³n</a></li>
+                            }
+                            else
+                            {
+                                <li class="menu-item"><a asp-controller="Cuenta" asp-action="IniciarSesion" class="nav-link">Iniciar sesiÃ³n</a></li>
+                                <li class="menu-item"><a asp-controller="Cuenta" asp-action="Registro" class="nav-link">Crear cuenta</a></li>
+                                <li class="menu-item"><a asp-controller="Cuenta" asp-action="RecuperarContrasena" class="nav-link">Recuperar contraseÃ±a</a></li>
+                            }
                         </ul>
                     </div>
                 </div>
-                <div class="col-md-2 col-sm-6">
+
+                <div class="col-lg-4 col-md-6">
                     <div class="footer-menu">
-                        <h5 class="widget-title">Servicio al cliente</h5>
-                        <ul class="menu-list list-unstyled">
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Preguntas frecuentes</a>
-                            </li>
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Contacto</a>
-                            </li>
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Política de privacidad</a>
-                            </li>
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Devoluciones y reembolsos</a>
-                            </li>
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Política de cookies</a>
-                            </li>
-                            <li class="menu-item">
-                                <a href="#" class="nav-link">Información de envío</a>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6 col-sm-6">
-                    <div class="footer-menu">
-                        <h5 class="widget-title">Suscríbete</h5>
-                        <p>Suscríbete a nuestro boletín para recibir novedades sobre nuestras mejores ofertas.</p>
-                        <form class="d-flex mt-3 gap-0" action="index.html">
-                            <input class="form-control rounded-start rounded-0 bg-light" type="email" placeholder="Correo electrónico" aria-label="Correo electrónico">
-                            <button class="btn btn-dark rounded-end rounded-0" type="submit">Suscribirse</button>
-                        </form>
+                        <h5 class="widget-title">Â¿CÃ³mo funciona?</h5>
+                        <ol class="ps-3 mb-0">
+                            <li>Agregue productos al carrito.</li>
+                            <li>Confirme el pedido y elija el dÃ­a de retiro (hoy o en los prÃ³ximos 7 dÃ­as).</li>
+                            <li>Le avisamos cuando estÃ© listo y pasa a recogerlo.</li>
+                        </ol>
+                        <p class="mt-2 small text-body-tertiary">Los pedidos para el mismo dÃ­a se reciben hasta las @(Configuration.GetValue<int?>("Variables:HoraCierre") ?? 20):00.</p>
                     </div>
                 </div>
 
