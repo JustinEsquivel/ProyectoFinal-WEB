@@ -89,5 +89,16 @@
         <p class="fs-4 fw-bold text-end">Total: ₡@Model.Total.ToString("N2")</p>
     }
 
-    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Seguir comprando</a>
+    <div class="d-flex flex-wrap gap-2 justify-content-between">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary">Seguir comprando</a>
+
+        @if (Model.Productos.Count > 0)
+        {
+            @* CU-08: si algún producto no alcanza, primero hay que ajustarlo *@
+            var puedeConfirmar = Model.Productos.All(producto => producto.Activo && producto.Cantidad <= producto.Existencias);
+            <a asp-controller="Pedido" asp-action="Confirmar"
+               class="btn btn-primary @(puedeConfirmar ? "" : "disabled")"
+               aria-disabled="@(!puedeConfirmar)">Confirmar pedido</a>
+        }
+    </div>
 </section>

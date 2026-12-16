@@ -1,3 +1,4 @@
+@inject IConfiguration Configuration
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -154,7 +155,11 @@
                         @if (Context.Session.EsAdministrador())
                         {
                             <li class="nav-item">
-                                <a asp-controller="Admin" asp-action="Index" class="nav-link">Panel</a>
+                                <a asp-controller="Admin" asp-action="Index" class="nav-link d-flex align-items-center gap-1">
+                                    Panel
+                                    @* Pedidos pendientes: lo llena y actualiza notificaciones.js *@
+                                    <span id="badgePedidosPendientes" class="badge rounded-pill bg-danger d-none" title="Pedidos pendientes">0</span>
+                                </a>
                             </li>
                             <li class="nav-item">
                                 <a asp-controller="Admin" asp-action="Categorias" class="nav-link">Categorías</a>
@@ -362,6 +367,19 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/js/bootstrap.bundle.min.js" integrity="sha384-ENjdO4Dr2bkBIFxQpeoTz1HIcje39Wm4jDKdf19U8gI4ddQ3GYNS7NTKfAdVQSZe" crossorigin="anonymous"></script>
     <script src="~/js/plugins.js"></script>
     <script src="~/js/script.js"></script>
+
+    @if (Context.Session.EstaAutenticado())
+    {
+        @* Notificaciones en tiempo real (SignalR): pedidos nuevos para el admin y cambios de estado para el cliente *@
+        <div class="toast-container position-fixed bottom-0 end-0 p-3" id="contenedorNotificaciones"></div>
+        <div id="configNotificaciones" hidden
+             data-url-hub="@(Configuration.GetValue<string>("Variables:UrlHub"))"
+             data-token="@Context.Session.GetString(SesionHelper.Token)"
+             data-rol="@Context.Session.GetString(SesionHelper.Rol)"></div>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+        <script src="~/js/notificaciones.js" asp-append-version="true"></script>
+    }
+
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

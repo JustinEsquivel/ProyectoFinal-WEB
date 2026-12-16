@@ -1,0 +1,76 @@
+@model ProyectoFinal_WEB.Models.Pedidos.PedidoDetalleViewModel
+@{
+    ViewData["Title"] = "Pedido confirmado";
+    var cultura = new System.Globalization.CultureInfo("es-CR");
+    var correoEnviado = (bool)ViewBag.CorreoEnviado;
+}
+
+<section class="container py-5">
+    <div class="text-center mb-5">
+        <div class="display-4 text-success mb-2" aria-hidden="true">✓</div>
+        <h1>¡Pedido confirmado!</h1>
+        <p class="fs-5 mb-1">Su número de pedido es <strong>#@Model.Pedido.PedidoId</strong></p>
+        <p class="mb-0">
+            Puede retirarlo y pagarlo en el supermercado el
+            <strong>@Model.Pedido.FechaRetiro?.ToString("dddd d 'de' MMMM", cultura)</strong>.
+        </p>
+    </div>
+
+    @if (correoEnviado)
+    {
+        <div class="alert alert-success" role="status">
+            Le enviamos un correo a <strong>@Model.Pedido.Correo</strong> con el detalle del pedido.
+        </div>
+    }
+    else
+    {
+        @* CU-08, flujo 8a: el pedido se mantiene aunque el correo falle *@
+        <div class="alert alert-warning" role="alert">
+            Su pedido quedó registrado, pero no pudimos enviar el correo de confirmación. Puede consultarlo en «Mis pedidos».
+        </div>
+    }
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-bold">Detalle del pedido</span>
+                    <span class="badge bg-warning text-dark">@Model.Pedido.Estado</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Producto</th>
+                                <th scope="col" class="text-center">Cantidad</th>
+                                <th scope="col" class="text-end">Precio</th>
+                                <th scope="col" class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var linea in Model.Lineas)
+                            {
+                                <tr>
+                                    <td>@linea.Nombre</td>
+                                    <td class="text-center">@linea.Cantidad</td>
+                                    <td class="text-end">₡@linea.PrecioUnitario.ToString("N2")</td>
+                                    <td class="text-end">₡@linea.Subtotal.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3" class="text-end fw-bold">Total</td>
+                                <td class="text-end fw-bold">₡@Model.Pedido.Total.ToString("N2")</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <div class="text-center mt-4">
+                <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Seguir comprando</a>
+            </div>
+        </div>
+    </div>
+</section>
