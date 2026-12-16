@@ -1,0 +1,87 @@
+﻿@model List<ProyectoFinal_WEB.Models.Pedidos.PedidoViewModel>
+@using System.Globalization
+
+@{
+    var cultura = CultureInfo.GetCultureInfo("es-CR");
+}
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">No hay pedidos para mostrar.</p>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var pedido in Model)
+        {
+            <div class="col-12 col-md-6 col-xl-4"
+                 data-tarjeta-pedido="@pedido.PedidoId">
+                <article class="card h-100 shadow-sm">
+                    <div class="card-header d-flex justify-content-between">
+                        <strong>Pedido #@pedido.PedidoId</strong>
+                        <span class="badge bg-secondary"
+                              data-estado>
+                            @pedido.Estado
+                        </span>
+                    </div>
+
+                    <div class="card-body">
+                        <p class="mb-1">@pedido.NombreUsuario</p>
+
+                        <p class="mb-1">
+                            Fecha:
+                            @pedido.FechaPedido.ToString("dd/MM/yyyy HH:mm")
+                        </p>
+
+                        <p class="mb-1">
+                            Retiro:
+                            @(pedido.FechaRetiro?.ToString("dd/MM/yyyy"))
+                        </p>
+
+                        <p class="fw-bold mb-0">
+                            ₡@pedido.Total.ToString("N2", cultura)
+                        </p>
+                    </div>
+
+                    <div class="card-footer">
+                        <a asp-controller="AdminPedido"
+                           asp-action="Detalle"
+                           asp-route-id="@pedido.PedidoId"
+                           class="btn btn-outline-primary btn-sm">
+                            Ver detalle
+                        </a>
+
+                        <span data-acciones>
+                            @if (pedido.EstadoPedidoId >= 1 &&
+                                 pedido.EstadoPedidoId <= 3)
+                            {
+                                var siguiente = pedido.EstadoPedidoId switch
+                                {
+                                    1 => "En preparación",
+                                    2 => "Listo para retiro",
+                                    _ => "Entregado"
+                                };
+
+                                <button type="button"
+                                        class="btn btn-success btn-sm"
+                                        data-operacion="avanzar"
+                                        data-id="@pedido.PedidoId"
+                                        data-estado="@pedido.EstadoPedidoId"
+                                        data-siguiente="@siguiente">
+                                    @siguiente
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-outline-danger btn-sm"
+                                        data-operacion="cancelar"
+                                        data-id="@pedido.PedidoId">
+                                    Cancelar
+                                </button>
+                            }
+                        </span>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+}
