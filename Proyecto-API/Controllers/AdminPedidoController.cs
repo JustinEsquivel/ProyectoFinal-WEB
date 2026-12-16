@@ -17,6 +17,7 @@ namespace ProyectoFinal_API.Controllers
 	public class AdminPedidoController(
 		IConfiguration configuration,
 		ICorreoService correo,
+		IBitacoraService bitacora,
 		INotificacionService notificacion) : ControllerBase
 	{
 		#region Consultar pedidos
@@ -88,6 +89,9 @@ namespace ProyectoFinal_API.Controllers
 				parametros,
 				commandType: CommandType.StoredProcedure);
 
+			if (resultado.Mensaje == "El pedido no existe.")
+				return NotFound(resultado.Mensaje);
+
 			if (resultado.Mensaje != null)
 				return UnprocessableEntity(resultado.Mensaje);
 
@@ -98,14 +102,17 @@ namespace ProyectoFinal_API.Controllers
 				detalle.Pedido.PedidoId,
 				detalle.Pedido.Estado);
 
-			if (resultado.EstadoPedidoId == 3)
-			{
+			// El cambio ya quedó guardado: si el correo falla, se registra
+			// en la bitácora y se avisa al administrador, sin devolver error.
+			var correoEnviado = resultado.EstadoPedidoId != 3 ||
 				EnviarCorreoRetiro(detalle);
-			}
 
 			return Ok(new
 			{
-				mensaje = "El estado del pedido se actualizó.",
+				mensaje = correoEnviado
+					? "El estado del pedido se actualizó."
+					: "El estado del pedido se actualizó, pero no se pudo enviar el correo al cliente.",
+				correoEnviado,
 				pedido = detalle.Pedido
 			});
 		}
@@ -147,8 +154,33 @@ namespace ProyectoFinal_API.Controllers
 			};
 		}
 
-		/// <summary>Informa al cliente que su pedido está listo para retirar.</summary>
-		private void EnviarCorreoRetiro(PedidoDetalleResponse detalle)
+		/// <summary>
+		/// Informa al cliente que su pedido está listo para retirar.
+		/// Devuelve false si el correo no se pudo enviar (el error queda en la bitácora).
+		/// </summary>
+		private bool EnviarCorreoRetiro(PedidoDetalleResponse detalle)
+		{
+			try
+			{
+				EnviarCorreo(detalle);
+				return true;
+			}
+			catch (Exception ex)
+			{
+				bitacora.RegistrarError(
+					"API",
+					HttpContext.Request.Path,
+					"No se pudo enviar el correo de retiro del pedido #" +
+						detalle.Pedido.PedidoId + ": " + ex.Message,
+					ex.ToString(),
+					detalle.Pedido.UsuarioId);
+
+				return false;
+			}
+		}
+
+		/// <summary>Arma y envía el correo de pedido listo para retiro.</summary>
+		private void EnviarCorreo(PedidoDetalleResponse detalle)
 		{
 			var nombre = WebUtility.HtmlEncode(
 				detalle.Pedido.NombreUsuario);

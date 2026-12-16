@@ -1,5 +1,4 @@
-
-USE [SuperTico_BD]
+ï»¿USE [SuperTico_BD]
 GO
 
 CREATE OR ALTER PROCEDURE dbo.sp_AdminPedido_Listar
@@ -87,7 +86,7 @@ BEGIN
         SELECT
             @UsuarioId AS UsuarioId,
             @EstadoGuardado AS EstadoPedidoId,
-            N'El estado cambió. Revise la información actualizada.' AS Mensaje;
+            N'El estado cambiÃ³. Revise la informaciÃ³n actualizada.' AS Mensaje;
 
         RETURN;
     END;

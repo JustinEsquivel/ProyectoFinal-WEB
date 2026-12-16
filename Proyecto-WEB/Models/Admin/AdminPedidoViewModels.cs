@@ -22,4 +22,12 @@ namespace ProyectoFinal_WEB.Models.Admin
 		[Range(1, 3)]
 		public int EstadoActualId { get; set; }
 	}
+
+	/// <summary>Respuesta de la API al cambiar el estado de un pedido.</summary>
+	public class AdminPedidoCambioResultado
+	{
+		public string? Mensaje { get; set; }
+
+		public bool CorreoEnviado { get; set; } = true;
+	}
 }

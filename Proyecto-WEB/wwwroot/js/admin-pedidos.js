@@ -235,7 +235,11 @@
                 texto += ' Actualice la consulta para ver el estado guardado.';
             }
 
-            mostrarMensaje(texto, respuesta.ok);
+            // Si el cambio se guardó pero el correo falló, se muestra como advertencia
+            mostrarMensaje(
+                texto,
+                respuesta.ok && resultado?.correoEnviado !== false
+            );
         } catch {
             mostrarMensaje(
                 'No se pudo confirmar el resultado. ' +

@@ -75,7 +75,7 @@ namespace ProyectoFinal_WEB.Controllers
 			if (respuesta.StatusCode is
 				HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
 			{
-				return StatusCode((int)respuesta.StatusCode);
+				return SesionExpirada();
 			}
 
 			if (!respuesta.IsSuccessStatusCode)
@@ -103,8 +103,16 @@ namespace ProyectoFinal_WEB.Controllers
 			using var respuesta = await client.GetAsync(
 				UrlApi($"AdminPedido/Detalle/{id}"));
 
-			if (!respuesta.IsSuccessStatusCode)
-				return StatusCode((int)respuesta.StatusCode);
+			if (respuesta.StatusCode is
+				HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+			{
+				return SesionExpirada();
+			}
+
+			if (respuesta.StatusCode == HttpStatusCode.NotFound)
+				return NotFound();
+
+			respuesta.EnsureSuccessStatusCode();
 
 			var modelo = await respuesta.Content
 				.ReadFromJsonAsync<PedidoDetalleViewModel>();
@@ -168,9 +176,14 @@ namespace ProyectoFinal_WEB.Controllers
 			if (!respuesta.IsSuccessStatusCode)
 				return await ResponderError(respuesta);
 
+			// La API indica si el correo de "Listo para retiro" no se pudo enviar
+			var resultado = await respuesta.Content
+				.ReadFromJsonAsync<AdminPedidoCambioResultado>();
+
 			return Json(new
 			{
-				mensaje = "El estado del pedido se actualizó."
+				mensaje = resultado?.Mensaje ?? "El estado del pedido se actualizó.",
+				correoEnviado = resultado?.CorreoEnviado ?? true
 			});
 		}
 
@@ -214,6 +227,14 @@ namespace ProyectoFinal_WEB.Controllers
 		{
 			return configuration["Variables:ApiBaseUrl"]!
 				.TrimEnd('/') + "/" + ruta;
+		}
+
+		/// <summary>Cierra la sesión vencida y envía al inicio de sesión.</summary>
+		private IActionResult SesionExpirada()
+		{
+			HttpContext.Session.Clear();
+			TempData["MensajeError"] = "Su sesión expiró. Inicie sesión nuevamente.";
+			return RedirectToAction("IniciarSesion", "Cuenta");
 		}
 
 		/// <summary>Devuelve las validaciones de negocio sin exponer errores internos.</summary>
