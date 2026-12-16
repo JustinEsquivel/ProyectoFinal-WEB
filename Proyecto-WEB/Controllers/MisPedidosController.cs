@@ -12,13 +12,13 @@ public class MisPedidosController(HttpClient cliente, IConfiguration configurati
 {
     #region Consultas
 
-    /// <summary>Muestra el historial del cliente conectado.</summary>
+    /// <summary>Muestra los pedidos del cliente.</summary>
     public Task<IActionResult> Index() => Consultar<List<PedidoViewModel>>("Listar");
 
-    /// <summary>Muestra los productos de un pedido propio.</summary>
+    /// <summary>Muestra los productos del pedido.</summary>
     public Task<IActionResult> Detalle(int id) => Consultar<PedidoDetalleViewModel>("Detalle/" + id);
 
-    /// <summary>Envía el token de sesión y procesa el resultado de una consulta.</summary>
+    /// <summary>Consulta la API con el token del cliente.</summary>
     private async Task<IActionResult> Consultar<T>(string accion)
     {
         cliente.AgregarToken(HttpContext);
@@ -36,14 +36,14 @@ public class MisPedidosController(HttpClient cliente, IConfiguration configurati
         return View(await respuesta.Content.ReadFromJsonAsync<T>());
     }
 
-    /// <summary>Construye la ruta de la API para el cliente.</summary>
+    /// <summary>Arma la dirección de la API.</summary>
     private string UrlApi(string accion) => configuration["Variables:ApiBaseUrl"] + "MisPedidos/" + accion;
 
     #endregion
 
     #region Cancelación
 
-    /// <summary>Comunica al modal el resultado de la cancelación.</summary>
+    /// <summary>Solicita la cancelación del pedido.</summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancelar(int id)
     {

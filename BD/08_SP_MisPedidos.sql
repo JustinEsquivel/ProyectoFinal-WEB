@@ -1,7 +1,6 @@
 USE [SuperTico_BD]
 GO
 
--- CU-09. El identificador del cliente proviene del token de la API.
 CREATE OR ALTER PROCEDURE dbo.sp_MisPedidos_Listar
     @UsuarioId int
 AS
@@ -16,4 +15,3 @@ BEGIN
     ORDER BY p.FechaPedido DESC, p.PedidoId DESC;
 END
 GO
--- Detalle y cancelación reutilizan los procedimientos del script 07.

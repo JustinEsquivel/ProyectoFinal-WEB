@@ -16,7 +16,7 @@ public class MisPedidosController(IConfiguration configuration, INotificacionSer
 {
     #region Consultas del cliente
 
-    /// <summary>Lista los pedidos propios, primero los más recientes.</summary>
+    /// <summary>Lista los pedidos del cliente del más reciente al más antiguo.</summary>
     [HttpGet("Listar")]
     public async Task<IActionResult> Listar()
     {
@@ -26,7 +26,7 @@ public class MisPedidosController(IConfiguration configuration, INotificacionSer
         return Ok(pedidos);
     }
 
-    /// <summary>Consulta el encabezado y los precios registrados al confirmar la compra.</summary>
+    /// <summary>Consulta el detalle del pedido.</summary>
     [HttpGet("Detalle/{id:int}")]
     public async Task<IActionResult> Detalle(int id)
     {
@@ -44,7 +44,7 @@ public class MisPedidosController(IConfiguration configuration, INotificacionSer
         });
     }
 
-    /// <summary>Obtiene el dueño exclusivamente de la identidad autenticada.</summary>
+    /// <summary>Prepara los parámetros con el ID del cliente.</summary>
     private DynamicParameters Parametros(int? id = null)
     {
         var parametros = new DynamicParameters();
@@ -58,7 +58,7 @@ public class MisPedidosController(IConfiguration configuration, INotificacionSer
 
     #region Cancelación
 
-    /// <summary>El procedimiento compartido valida el dueño y el estado dentro de la transacción.</summary>
+    /// <summary>Cancela el pedido si sigue pendiente.</summary>
     [HttpPut("Cancelar/{id:int}")]
     public async Task<IActionResult> Cancelar(int id)
     {

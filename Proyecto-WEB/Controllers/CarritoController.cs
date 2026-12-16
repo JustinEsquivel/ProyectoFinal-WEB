@@ -39,10 +39,10 @@ public class CarritoController(HttpClient httpClient, IConfiguration configurati
 
     #region Actualización de cantidades
 
-    /// <summary>Identifica las solicitudes que solo necesitan el contenido del carrito.</summary>
+    /// <summary>Revisa si la solicitud viene de JavaScript.</summary>
     private bool EsActualizacion() => Request.Headers["X-Requested-With"] == "XMLHttpRequest";
 
-    /// <summary>Guarda la cantidad y vuelve a consultar precios, disponibilidad y total.</summary>
+    /// <summary>Actualiza la cantidad del producto.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Modificar(CarritoCantidadViewModel modelo)

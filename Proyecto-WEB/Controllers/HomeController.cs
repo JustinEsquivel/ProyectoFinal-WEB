@@ -18,7 +18,7 @@ namespace ProyectoFinal_WEB.Controllers
 
         #region Catálogo
 
-        /// <summary>Entrega solo las tarjetas durante la búsqueda en vivo.</summary>
+        /// <summary>Muestra el catálogo o los resultados de la búsqueda.</summary>
         public async Task<IActionResult> Index(
             string? busqueda,
             int? categoriaId,
