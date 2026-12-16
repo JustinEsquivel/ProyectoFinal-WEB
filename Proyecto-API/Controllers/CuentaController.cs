@@ -133,6 +133,76 @@ namespace ProyectoFinal_API.Controllers
 
         #endregion
 
+        #region Mi Perfil
+
+        /// <summary>
+        /// Devuelve los datos personales del usuario autenticado para precargar el formulario.
+        /// </summary>
+        [Authorize]
+        [HttpGet]
+        [Route("ConsultarPerfil")]
+        public IActionResult ConsultarPerfil()
+        {
+            var usuario = ConsultarUsuarioPorId(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!));
+
+            if (usuario == null || !usuario.Activo)
+                return NotFound("No se encontró el usuario.");
+
+            return Ok(usuario);
+        }
+
+        /// <summary>
+        /// Actualiza el nombre y el correo del usuario autenticado.
+        /// Devuelve un token nuevo porque el anterior lleva el nombre y el correo viejos.
+        /// </summary>
+        [Authorize]
+        [HttpPut]
+        [Route("ActualizarPerfil")]
+        public IActionResult ActualizarPerfil(ActualizarPerfilRequestModel model)
+        {
+            var usuarioId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            if (ConsultarUsuarioPorId(usuarioId) is not { Activo: true })
+                return NotFound("No se encontró el usuario.");
+
+            using var context = new SqlConnection(_configuration.GetValue<string>("ConnectionStrings:DefaultConnection"));
+
+            var parametros = new DynamicParameters();
+            parametros.Add("@UsuarioId", usuarioId);
+            parametros.Add("@NombreUsuario", model.NombreUsuario.Trim());
+            parametros.Add("@Correo", model.Correo.Trim());
+
+            var response = context.Execute("sp_Usuario_ActualizarPerfil", parametros);
+
+            if (response <= 0)
+                return Conflict("Ya existe una cuenta registrada con ese correo electrónico.");
+
+            var usuario = ConsultarUsuarioPorId(usuarioId)!;
+            var (token, expiracion) = _seguridad.GenerarToken(usuario);
+
+            return Ok(new SesionResponse
+            {
+                UsuarioId = usuario.UsuarioId,
+                NombreUsuario = usuario.NombreUsuario,
+                Correo = usuario.Correo,
+                Rol = usuario.NombreRol,
+                Token = token,
+                Expiracion = expiracion
+            });
+        }
+
+        private UsuarioResponse? ConsultarUsuarioPorId(int usuarioId)
+        {
+            using var context = new SqlConnection(_configuration.GetValue<string>("ConnectionStrings:DefaultConnection"));
+
+            var parametros = new DynamicParameters();
+            parametros.Add("@UsuarioId", usuarioId);
+
+            return context.QueryFirstOrDefault<UsuarioResponse>("sp_Usuario_ConsultarPorId", parametros);
+        }
+
+        #endregion
+
         #region Inicio de Sesión (CU-02)
 
         [HttpPost]

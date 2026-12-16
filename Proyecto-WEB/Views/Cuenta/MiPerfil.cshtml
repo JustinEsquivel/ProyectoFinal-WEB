@@ -1,0 +1,54 @@
+@model PerfilViewModel
+@{
+    ViewData["Title"] = "Mi perfil";
+}
+
+<partial name="_AuthIcons" />
+
+<section class="auth-form padding-medium">
+    <div class="container-lg">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-5 col-xl-4 text-center">
+                <h2 class="auth-title">Mi perfil</h2>
+                <p class="my-4">Actualice su nombre de usuario o su correo electrónico.</p>
+
+                @if (TempData["MensajeEstado"] is string mensaje)
+                {
+                    <div class="alert alert-success text-start" role="alert">@mensaje</div>
+                }
+
+                <form asp-action="MiPerfil" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger text-start"></div>
+
+                    <div class="mb-4 text-start">
+                        <div class="position-relative">
+                            <input asp-for="NombreUsuario" class="form-control px-5 py-3 shadow-sm" placeholder="Nombre de usuario" autocomplete="username">
+                            <svg class="auth-icon position-absolute top-50 start-0 translate-middle-y ms-3" width="22" height="22"><use href="#user" /></svg>
+                        </div>
+                        <span asp-validation-for="NombreUsuario" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4 text-start">
+                        <div class="position-relative">
+                            <input asp-for="Correo" type="email" class="form-control px-5 py-3 shadow-sm" placeholder="Correo electrónico" autocomplete="email">
+                            <svg class="auth-icon position-absolute top-50 start-0 translate-middle-y ms-3" width="22" height="22"><use href="#auth-letter" /></svg>
+                        </div>
+                        <span asp-validation-for="Correo" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-grid">
+                        <button class="btn btn-primary" type="submit">Guardar datos</button>
+                    </div>
+                </form>
+
+                <p class="mt-4">
+                    <a asp-action="CambiarContrasena" class="text-decoration-none text-primary">Cambiar contraseña</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
