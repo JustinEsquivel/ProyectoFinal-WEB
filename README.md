@@ -6,14 +6,15 @@ Supermercado ficticio con pedidos para retiro. ASP.NET Core 10 (MVC + Web API), 
 
 | Carpeta | Contenido |
 |---|---|
-| `BD/` | `01_SuperTico_BD.sql` (tablas y datos de prueba) + un archivo `SP_*.sql` por integrante |
+| `BD/` | `01_SuperTico_BD.sql` (tablas y datos de prueba), un archivo `0X_SP_*.sql` por funcionalidad y `99_Datos_Prueba_Pedidos.sql` (opcional) |
 | `Proyecto-API/` | Web API (`https://localhost:7118`, documentación en `/scalar/v1`) |
 | `Proyecto-WEB/` | Aplicación MVC con Razor (`https://localhost:7018`) |
 
 ## Cómo levantarlo
 
-1. **Base de datos:** en SSMS ejecute `BD/01_SuperTico_BD.sql` y luego **todos** los `BD/SP_*.sql`.
+1. **Base de datos:** en SSMS ejecute `BD/01_SuperTico_BD.sql` y luego **todos** los `BD/0X_SP_*.sql` en orden (02, 03, 04...).
    (El 01 borra y recrea la base; los SP se pueden ejecutar las veces que quiera.)
+   Si necesita pedidos para probar, ejecute al final `BD/99_Datos_Prueba_Pedidos.sql`: crea 4 pedidos del cliente de prueba, uno en cada estado.
 2. **Cadena de conexión:** la API usa `Server=localhost`. Si su SQL Server tiene otro nombre (por ejemplo `localhost\SQL2025` o `localhost\SQLEXPRESS`), cree el archivo
    `Proyecto-API/appsettings.Local.json` (**no se sube a GitHub**):
    ```json
@@ -36,6 +37,30 @@ Usuarios de prueba: `admin@supertico.com` / `Admin123` (Administrador) y `client
 - **Proteger pantallas (WEB):** `[SesionActiva]` (cualquier usuario) o `[SesionActiva(Rol = SesionHelper.RolAdministrador)]`.
 - **Datos del usuario en la WEB:** `HttpContext.Session.GetInt32(SesionHelper.UsuarioId)`, `EstaAutenticado()`, `EsAdministrador()`.
 - **Errores:** no hace falta `try/catch`. El middleware de la API y el `ErrorController` de la WEB guardan todo en la tabla `BitacoraError`.
+
+### Pedidos (`api/Pedido`, script `07_SP_Pedidos.sql`)
+
+Todo lo que mueve existencias ya está hecho. **No lo vuelvan a programar; llámenlo.**
+
+| Endpoint | Quién | Qué hace |
+|---|---|---|
+| `POST Pedido/Confirmar` | Cliente | CU-08: convierte el carrito en pedido «Pendiente» en una transacción, envía el correo y avisa a los administradores |
+| `GET Pedido/Detalle/{id}` | Cliente / Admin | Encabezado + líneas. El cliente solo ve sus pedidos (si no, 404); el admin ve cualquiera |
+| `PUT Pedido/Cancelar/{id}` | Cliente / Admin | Cancela y **devuelve las existencias**. Cliente: solo los suyos en «Pendiente». Admin: cualquiera que no esté entregado ni cancelado. Si no se puede, responde 422 con el mensaje |
+| `GET Pedido/ContarPendientes` | Admin | Cantidad de pedidos «Pendiente» |
+
+- El modelo `PedidoDetalleViewModel` (WEB, `Models/Pedidos`) ya sirve para mostrar el detalle en Mis pedidos y en el admin.
+- Estados (ids fijos): 1 Pendiente, 2 En preparación, 3 Listo para retiro, 4 Entregado, 5 Cancelado.
+
+### Notificaciones en tiempo real (SignalR)
+
+- Hub: `/hubs/notificaciones` en la API, con el mismo JWT. La WEB se conecta sola en `_Layout` (`wwwroot/js/notificaciones.js`) cuando hay sesión.
+- El administrador ve en «Panel» un contador de pedidos pendientes (`#badgePedidosPendientes`) y un aviso cuando entra o se cancela un pedido.
+- El cliente recibe un aviso cuando su pedido cambia de estado. **Para avisarle desde otro controlador de la API** (por ejemplo, al cambiar el estado en CU-12), inyecte `INotificacionService`:
+  ```csharp
+  await _notificacion.NotificarCambioEstadoAsync(usuarioId, pedidoId, "Listo para retiro");
+  ```
+  Eso también actualiza el contador del administrador.
 
 ## Estándar de programación
 

@@ -1,1 +1,2 @@
-Ejecutar los scripts en el orden 1, 2, 3, 4, 5 y 6
+Ejecutar los scripts en el orden 01, 02, 03, 04, 05, 06 y 07.
+Opcional, al final: 99_Datos_Prueba_Pedidos.sql (crea pedidos de prueba en cada estado).

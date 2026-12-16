@@ -1,0 +1,119 @@
+@model ProyectoFinal_WEB.Models.Pedidos.ConfirmarPedidoViewModel
+@{
+    ViewData["Title"] = "Confirmar pedido";
+}
+
+<section class="container py-5">
+    <h1>Confirmar pedido</h1>
+    <p class="text-muted">Revise su pedido y elija cuándo lo va a retirar. El pago se realiza en el supermercado al momento del retiro.</p>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Producto</th>
+                            <th scope="col" class="text-center">Cantidad</th>
+                            <th scope="col" class="text-end">Precio</th>
+                            <th scope="col" class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var producto in Model.Productos)
+                        {
+                            var sinExistencias = !producto.Activo || producto.Cantidad > producto.Existencias;
+                            <tr class="@(sinExistencias ? "table-warning" : "")">
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        @if (!string.IsNullOrEmpty(producto.ImagenUrl))
+                                        {
+                                            <img src="@producto.ImagenUrl" alt="" width="48" height="48" class="rounded object-fit-cover">
+                                        }
+                                        <div>
+                                            <span class="fw-bold">@producto.Nombre</span>
+                                            @if (sinExistencias)
+                                            {
+                                                <p class="text-danger small mb-0">
+                                                    @(producto.Activo ? $"Solo hay {producto.Existencias} disponibles." : "Ya no está disponible.")
+                                                </p>
+                                            }
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-center">@producto.Cantidad</td>
+                                <td class="text-end">₡@producto.Precio.ToString("N2")</td>
+                                <td class="text-end">₡@producto.Subtotal.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" class="text-end fw-bold fs-5">Total</td>
+                            <td class="text-end fw-bold fs-5">₡@Model.Total.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Retiro en el supermercado</h5>
+
+                    <form asp-action="Confirmar" method="post" id="formConfirmarPedido" novalidate>
+                        @if (!ViewData.ModelState.IsValid)
+                        {
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger small" role="alert"></div>
+                        }
+
+                        <div class="mb-3">
+                            <label asp-for="FechaRetiro" class="form-label"></label>
+                            <input asp-for="FechaRetiro" type="date" class="form-control"
+                                   min="@Model.FechaMinima.ToString("yyyy-MM-dd")"
+                                   max="@Model.FechaMaxima.ToString("yyyy-MM-dd")">
+                            <div id="textoFechaRetiro" class="form-text"></div>
+                            <span asp-validation-for="FechaRetiro" class="text-danger small"></span>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-3">
+                            <span>Total a pagar</span>
+                            <span class="fw-bold" id="totalPedido">₡@Model.Total.ToString("N2")</span>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary" id="btnConfirmarPedido">Confirmar pedido</button>
+                            <a asp-controller="Carrito" asp-action="Index" class="btn btn-outline-secondary">Volver al carrito</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* Ventana de confirmación antes de enviar el pedido *@
+<div class="modal fade" id="modalConfirmarPedido" tabindex="-1" aria-labelledby="tituloModalPedido" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tituloModalPedido">¿Confirmar el pedido?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-1">Total: <strong>₡@Model.Total.ToString("N2")</strong></p>
+                <p class="mb-0">Retiro: <strong id="modalFechaRetiro"></strong></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Revisar</button>
+                <button type="button" class="btn btn-primary" id="btnEnviarPedido">Sí, confirmar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/confirmar-pedido.js" asp-append-version="true"></script>
+}

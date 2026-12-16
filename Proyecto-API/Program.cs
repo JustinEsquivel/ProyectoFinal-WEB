@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using ProyectoFinal_API.Hubs;
 using ProyectoFinal_API.Middleware;
 using ProyectoFinal_API.Services;
 using Scalar.AspNetCore;
@@ -18,6 +19,25 @@ builder.Services.AddOpenApi();
 builder.Services.AddScoped<ISeguridadService, SeguridadService>();
 builder.Services.AddScoped<IBitacoraService, BitacoraService>();
 builder.Services.AddScoped<ICorreoService, CorreoService>();
+builder.Services.AddScoped<INotificacionService, NotificacionService>();
+
+// Notificaciones en tiempo real (pedidos nuevos y cambios de estado)
+builder.Services.AddSignalR();
+
+// El navegador se conecta al hub desde la WEB (otro puerto), por eso se permite ese origen
+builder.Services.AddCors(options =>
+{
+    var origenes = builder.Configuration["Cors:Origenes"]!
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    options.AddPolicy("PoliticaWeb", policy =>
+    {
+        policy.WithOrigins(origenes)
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
+});
 
 // Seguridad por medio de JWT: la WEB envía el token en el encabezado Authorization: Bearer
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -33,6 +53,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = builder.Configuration.GetValue<string>("Jwt:Audiencia"),
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration.GetValue<string>("Jwt:Clave")!)),
             ClockSkew = TimeSpan.Zero
+        };
+
+        // En el navegador, SignalR envía el token por query string (WebSockets no permite encabezados)
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var token = context.Request.Query["access_token"];
+                if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments("/hubs/notificaciones"))
+                    context.Token = token;
+
+                return Task.CompletedTask;
+            }
         };
     });
 
@@ -51,10 +84,14 @@ app.UseMiddleware<ManejoErroresMiddleware>();
 
 app.UseHttpsRedirection();
 
+app.UseCors("PoliticaWeb");
+
 app.UseAuthentication();
 
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHub<NotificacionHub>("/hubs/notificaciones");
 
 app.Run();
