@@ -1,12 +1,122 @@
+@model List<ProyectoFinal_WEB.Models.Pedidos.PedidoViewModel>
 @using ProyectoFinal_WEB.Helpers
+
 @{
     ViewData["Title"] = "Panel administrativo";
+
+    var pendientes = Model
+        .Where(p => p.EstadoPedidoId >= 1 && p.EstadoPedidoId <= 3)
+        .OrderBy(p => p.FechaRetiro)
+        .ThenBy(p => p.FechaPedido)
+        .ToList();
+
+    var historial = Model
+        .Where(p => p.EstadoPedidoId == 4 || p.EstadoPedidoId == 5)
+        .OrderByDescending(p => p.FechaPedido)
+        .ToList();
 }
 
 <section class="container py-4">
     <h1>Panel administrativo</h1>
-    <p>Bienvenido, @Context.Session.GetString(SesionHelper.NombreUsuario).</p>
 
-    <a asp-action="Categorias" class="btn btn-primary">Categorías</a>
-    <a asp-action="Productos" class="btn btn-primary">Productos e inventario</a>
+    <p>
+        Bienvenido,
+        @Context.Session.GetString(SesionHelper.NombreUsuario).
+    </p>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a asp-controller="Admin"
+           asp-action="Categorias"
+           class="btn btn-primary">
+            Categorías
+        </a>
+
+        <a asp-controller="Admin"
+           asp-action="Productos"
+           class="btn btn-primary">
+            Productos e inventario
+        </a>
+
+        <a asp-controller="AdminPedido"
+           asp-action="Index"
+           class="btn btn-primary">
+            Gestionar pedidos
+        </a>
+    </div>
+
+    @if (ViewBag.ErrorPedidos != null)
+    {
+        <div class="alert alert-warning">
+            @ViewBag.ErrorPedidos
+        </div>
+    }
+
+    <partial name="_ModalPedidoAdmin" />
+
+    <h2 class="h4">
+        Pedidos por atender
+        <span id="cantidadPorAtender"
+              class="badge bg-warning text-dark">
+            @pendientes.Count
+        </span>
+    </h2>
+
+    <p class="text-muted">
+        Pedidos pendientes, en preparación y listos para retiro.
+    </p>
+
+    <div id="pedidosPorAtender" class="row g-3 mb-5">
+        @if (pendientes.Count > 0)
+        {
+            @foreach (var pedido in pendientes)
+            {
+                var tarjeta = new List<
+                    ProyectoFinal_WEB.Models.Pedidos.PedidoViewModel>
+                {
+                    pedido
+                };
+
+                <div class="col-12">
+                    <partial name="_TarjetasPedidosAdmin"
+                             model="tarjeta" />
+                </div>
+            }
+        }
+    </div>
+
+    <h2 class="h4">
+        Historial
+        <span id="cantidadHistorial"
+              class="badge bg-secondary">
+            @historial.Count
+        </span>
+    </h2>
+
+    <p class="text-muted">
+        Pedidos entregados y cancelados.
+    </p>
+
+    <div id="historialPedidos" class="row g-3">
+        @if (historial.Count > 0)
+        {
+            @foreach (var pedido in historial)
+            {
+                var tarjeta = new List<
+                    ProyectoFinal_WEB.Models.Pedidos.PedidoViewModel>
+                {
+                    pedido
+                };
+
+                <div class="col-12">
+                    <partial name="_TarjetasPedidosAdmin"
+                             model="tarjeta" />
+                </div>
+            }
+        }
+    </div>
 </section>
+
+@section Scripts {
+    <script src="~/js/admin-pedidos.js"
+            asp-append-version="true"></script>
+}

@@ -1,0 +1,83 @@
+﻿@model ProyectoFinal_WEB.Models.Pedidos.PedidoDetalleViewModel
+@using System.Globalization
+@using ProyectoFinal_WEB.Models.Pedidos
+
+@{
+    ViewData["Title"] = "Detalle del pedido";
+
+    var cultura = CultureInfo.GetCultureInfo("es-CR");
+
+    var encabezado = new List<PedidoViewModel>
+    {
+        Model.Pedido
+    };
+}
+
+<section class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Detalle del pedido #@Model.Pedido.PedidoId</h1>
+
+        <a asp-action="Index"
+           class="btn btn-outline-secondary">
+            Volver a pedidos
+        </a>
+    </div>
+
+    <partial name="_ModalPedidoAdmin" />
+
+    <div class="mb-4">
+        <partial name="_TarjetasPedidosAdmin"
+                 model="encabezado" />
+    </div>
+
+    <p>
+        <strong>Correo del cliente:</strong>
+        @Model.Pedido.Correo
+    </p>
+
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th class="text-end">Cantidad</th>
+                    <th class="text-end">Precio unitario</th>
+                    <th class="text-end">Subtotal</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var linea in Model.Lineas)
+                {
+                    <tr>
+                        <td>@linea.Nombre</td>
+                        <td class="text-end">@linea.Cantidad</td>
+
+                        <td class="text-end">
+                            ₡@linea.PrecioUnitario.ToString("N2", cultura)
+                        </td>
+
+                        <td class="text-end">
+                            ₡@linea.Subtotal.ToString("N2", cultura)
+                        </td>
+                    </tr>
+                }
+            </tbody>
+
+            <tfoot>
+                <tr>
+                    <th colspan="3" class="text-end">Total</th>
+
+                    <th class="text-end">
+                        ₡@Model.Pedido.Total.ToString("N2", cultura)
+                    </th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/admin-pedidos.js"
+            asp-append-version="true"></script>
+}

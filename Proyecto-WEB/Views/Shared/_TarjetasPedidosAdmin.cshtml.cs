@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
-namespace ProyectoFinal_WEB.Views.Admin
+namespace ProyectoFinal_WEB.Views.Shared
 {
-    public class ProductosModel : PageModel
+    public class _TarjetasPedidosAdminModel : PageModel
     {
         public void OnGet()
         {

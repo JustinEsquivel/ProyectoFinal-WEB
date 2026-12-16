@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
-namespace ProyectoFinal_WEB.Views.Admin
+namespace ProyectoFinal_WEB.Views.Shared
 {
-    public class FormularioCategoriaModel : PageModel
+    public class _ModalPedidoAdminModel : PageModel
     {
         public void OnGet()
         {
