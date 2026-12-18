@@ -12,7 +12,7 @@ Supermercado ficticio con pedidos para retiro. ASP.NET Core 10 (MVC + Web API), 
 
 ## Cómo levantarlo
 
-1. **Base de datos:** en SSMS ejecute `BD/01_SuperTico_BD.sql` y luego **todos** los `BD/XX_SP_*.sql` en orden (02, 03, 04... y 11), como indica `BD/Orden.txt`.
+1. **Base de datos:** en SSMS ejecute `BD/01_SuperTico_BD.sql` y luego **todos** los `BD/XX_SP_*.sql` en orden (02 al 11), como indica `BD/Orden.txt`.
    (El 01 borra y recrea la base; los SP se pueden ejecutar las veces que quiera.)
    Si necesita pedidos para probar, ejecute al final `BD/99_Datos_Prueba_Pedidos.sql`: crea 4 pedidos del cliente de prueba, uno en cada estado.
 2. **Cadena de conexión:** la API usa `Server=localhost`. Si su SQL Server tiene otro nombre (por ejemplo `localhost\SQL2025` o `localhost\SQLEXPRESS`), cree el archivo
