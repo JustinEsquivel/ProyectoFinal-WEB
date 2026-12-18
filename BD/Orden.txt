@@ -1,3 +1,7 @@
-Ejecutar los scripts en este orden: 01, 02, 03, 04, 05, 06, 07, 08, 09, 10 y 11.
+Opción rápida (la que se entrega en el campus): ejecutar solo SuperTico_BD_Completo.sql.
+Crea la base de datos completa en un solo paso: tablas, procedimientos y datos de prueba (incluye los pedidos del 99).
+
+Por partes: ejecutar los scripts en este orden: 01, 02, 03, 04, 05, 06, 07, 08, 09, 10 y 11.
 El 01 borra y vuelve a crear la base de datos con las tablas y los datos de prueba.
 Opcional, al final: 99_Datos_Prueba_Pedidos.sql (crea pedidos de prueba en cada estado).
+Si se modifica alguno de estos scripts, hay que actualizar también SuperTico_BD_Completo.sql.
