@@ -9,6 +9,10 @@ namespace ProyectoFinal_API.Models.Admin
 
 		[Range(1, 3)]
 		public int EstadoActualId { get; set; }
+
+		/// <summary>Obligatoria solo al entregar antes de la fecha de retiro (la valida el SP).</summary>
+		[StringLength(250, ErrorMessage = "La justificación no puede superar los 250 caracteres.")]
+		public string? Justificacion { get; set; }
 	}
 
 	public class ResultadoEstadoPedido

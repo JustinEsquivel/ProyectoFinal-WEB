@@ -1,14 +1,14 @@
 ﻿@if (TempData["ExitoAdmin"] is string exito)
 {
-    <div class="alert alert-success" role="status">@exito</div>
+    <div class="alert alert-success d-flex align-items-center gap-2" role="status"><i class="bi bi-check-circle-fill"></i> @exito</div>
 }
 
 @if (TempData["ErrorAdmin"] is string error)
 {
-    <div class="alert alert-danger" role="alert">@error</div>
+    <div class="alert alert-danger d-flex align-items-center gap-2" role="alert"><i class="bi bi-exclamation-octagon-fill"></i> @error</div>
 }
 
 @if (ViewBag.Error is string errorListado)
 {
-    <div class="alert alert-danger" role="alert">@errorListado</div>
+    <div class="alert alert-danger d-flex align-items-center gap-2" role="alert"><i class="bi bi-exclamation-octagon-fill"></i> @errorListado</div>
 }

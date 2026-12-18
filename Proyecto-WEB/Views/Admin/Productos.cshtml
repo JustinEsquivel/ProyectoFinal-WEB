@@ -2,78 +2,139 @@
 @{
     ViewData["Title"] = "Productos e inventario";
     var umbral = (int)ViewBag.Umbral;
+    var stockBajo = Model.Count(f => f.Activo && f.Existencias.GetValueOrDefault() <= umbral);
 }
 
-<section class="container py-4">
-    <h1>Productos e inventario</h1>
-    <partial name="_MensajesAdmin" />
+<section class="st-pagina">
+    <div class="container-lg">
 
-    <a asp-action="FormularioProducto" class="btn btn-primary mb-3">Crear producto</a>
-    <a asp-action="Index" class="btn btn-outline-secondary mb-3">Volver al panel</a>
+        <partial name="_EncabezadoPagina" model='new EncabezadoPaginaViewModel
+        {
+            Etiqueta = "Administración",
+            Titulo = "Productos e inventario",
+            Descripcion = "Precios, ofertas y existencias de todo el catálogo.",
+            Icono = "box-seam",
+            Migas = { new("Panel", Url.Action("Index", "Admin")) },
+            Acciones =
+            {
+                new("Crear producto", Url.Action("FormularioProducto", "Admin"), "plus-lg", true),
+                new("Volver al panel", Url.Action("Index", "Admin"), "arrow-left")
+            }
+        }' />
 
-    @if (Model.Count == 0 && ViewBag.Error == null)
-    {
-        <p>No hay productos registrados.</p>
-    }
+        <partial name="_MensajesAdmin" />
 
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead>
-                <tr>
-                    <th>Producto</th>
-                    <th>Categoría</th>
-                    <th>Precio</th>
-                    <th>Existencias</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var fila in Model)
-                {
-                    var bajo = fila.Activo && fila.Existencias.GetValueOrDefault() <= umbral;
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-lima">
+                    <div class="kpi-icono"><i class="bi bi-box-seam"></i></div>
+                    <div><div class="kpi-valor">@Model.Count(f => f.Activo)</div><div class="kpi-titulo">Productos activos</div></div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-amarillo">
+                    <div class="kpi-icono"><i class="bi bi-exclamation-triangle"></i></div>
+                    <div><div class="kpi-valor">@stockBajo</div><div class="kpi-titulo">Con stock bajo (≤ @umbral)</div></div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-azul">
+                    <div class="kpi-icono"><i class="bi bi-tag"></i></div>
+                    <div><div class="kpi-valor">@Model.Count(f => f.Activo && f.PorcentajeDescuento > 0)</div><div class="kpi-titulo">En oferta</div></div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-verde">
+                    <div class="kpi-icono"><i class="bi bi-eye-slash"></i></div>
+                    <div><div class="kpi-valor">@Model.Count(f => !f.Activo)</div><div class="kpi-titulo">Inactivos</div></div>
+                </div>
+            </div>
+        </div>
 
-                    <tr class="@(bajo ? "table-warning" : "")">
-                        <td>@fila.Nombre</td>
-                        <td>@fila.CategoriaNombre</td>
-                        <td>
-                            @if (fila.PorcentajeDescuento > 0)
+        <div class="panel-st">
+            <div class="panel-st-cabecera">
+                <h2><i class="bi bi-box-seam"></i> Productos <span class="contador-st">@Model.Count</span></h2>
+                <span class="small text-muted"><span class="chip-st chip-stock-bajo">Stock bajo</span> = activo con @umbral unidades o menos</span>
+            </div>
+
+            @if (Model.Count == 0 && ViewBag.Error == null)
+            {
+                <div class="vacio-st"><i class="bi bi-box-seam"></i> No hay productos registrados.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table tabla-st align-middle">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Categoría</th>
+                                <th class="text-end">Precio</th>
+                                <th class="text-center">Existencias</th>
+                                <th>Estado</th>
+                                <th class="text-end pe-4">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var fila in Model)
                             {
-                                <del class="text-muted small">@fila.Precio.ToString("N2")</del>
-                                <span>@fila.PrecioFinal.ToString("N2")</span>
-                                <span class="badge bg-success">-@fila.PorcentajeDescuento %</span>
-                            }
-                            else
-                            {
-                                @fila.Precio.ToString("N2")
-                            }
-                        </td>
-                        <td>
-                            @fila.Existencias
-                            @if (bajo)
-                            {
-                                <span class="badge bg-warning text-dark">Stock bajo</span>
-                            }
-                        </td>
-                        <td>@(fila.Activo ? "Activo" : "Inactivo")</td>
-                        <td>
-                            <a asp-action="FormularioProducto"
-                               asp-route-id="@fila.ProductoId"
-                               class="btn btn-sm btn-outline-primary">Editar</a>
+                                var bajo = fila.Activo && fila.Existencias.GetValueOrDefault() <= umbral;
 
-                            <form asp-action="CambiarEstadoProducto"
-                                  asp-route-id="@fila.ProductoId"
-                                  method="post" class="d-inline">
-                                <input type="hidden" name="activo"
-                                       value="@(fila.Activo ? "false" : "true")" />
-                                <button type="submit" class="btn btn-sm btn-outline-secondary">
-                                    @(fila.Activo ? "Desactivar" : "Activar")
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+                                <tr class="@(bajo ? "fila-alerta" : "") @(fila.Activo ? "" : "opacity-75")">
+                                    <td>
+                                        <div class="d-flex align-items-center gap-3">
+                                            <img src="@(string.IsNullOrWhiteSpace(fila.ImagenUrl) ? "/images/sin-imagen.svg" : fila.ImagenUrl)" alt="" class="miniatura-st" loading="lazy" />
+                                            <strong>@fila.Nombre</strong>
+                                        </div>
+                                    </td>
+                                    <td><span class="chip-st chip-inactivo">@fila.CategoriaNombre</span></td>
+                                    <td class="text-end text-nowrap">
+                                        @if (fila.PorcentajeDescuento > 0)
+                                        {
+                                            <del class="text-muted small d-block">@FormatoHelper.Colones(fila.Precio)</del>
+                                            <strong>@FormatoHelper.Colones(fila.PrecioFinal)</strong>
+                                            <span class="chip-st chip-oferta ms-1">-@fila.PorcentajeDescuento %</span>
+                                        }
+                                        else
+                                        {
+                                            <strong>@FormatoHelper.Colones(fila.Precio)</strong>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <strong>@fila.Existencias</strong>
+                                        @if (bajo)
+                                        {
+                                            <span class="chip-st chip-stock-bajo d-table mx-auto mt-1"><i class="bi bi-exclamation-triangle"></i> Stock bajo</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="chip-st @(fila.Activo ? "chip-activo" : "chip-inactivo")">
+                                            <i class="bi bi-@(fila.Activo ? "check-circle" : "slash-circle")"></i> @(fila.Activo ? "Activo" : "Inactivo")
+                                        </span>
+                                    </td>
+                                    <td class="text-end pe-4 text-nowrap">
+                                        <a asp-action="FormularioProducto"
+                                           asp-route-id="@fila.ProductoId"
+                                           class="btn-accion" title="Editar" aria-label="Editar @fila.Nombre"><i class="bi bi-pencil"></i></a>
+
+                                        <form asp-action="CambiarEstadoProducto"
+                                              asp-route-id="@fila.ProductoId"
+                                              method="post" class="d-inline">
+                                            <input type="hidden" name="activo"
+                                                   value="@(fila.Activo ? "false" : "true")" />
+                                            <button type="submit" class="btn-accion @(fila.Activo ? "peligro" : "")"
+                                                    title="@(fila.Activo ? "Desactivar" : "Activar")"
+                                                    aria-label="@(fila.Activo ? "Desactivar" : "Activar") @fila.Nombre">
+                                                <i class="bi bi-@(fila.Activo ? "eye-slash" : "eye")"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
     </div>
 </section>

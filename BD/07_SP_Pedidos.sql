@@ -11,6 +11,15 @@
 USE [SuperTico_BD]
 GO
 
+/* Datos de la entrega (los usa CU-12): por si la base se creó antes de agregarlos al script 01. */
+IF COL_LENGTH('dbo.Pedido', 'FechaEntrega') IS NULL
+	ALTER TABLE dbo.Pedido ADD FechaEntrega datetime NULL;
+GO
+
+IF COL_LENGTH('dbo.Pedido', 'JustificacionEntrega') IS NULL
+	ALTER TABLE dbo.Pedido ADD JustificacionEntrega varchar(250) NULL;
+GO
+
 /* CU-08: convierte el carrito del usuario en un pedido "Pendiente".
    Todo ocurre en una sola transacción: valida la fecha, bloquea los productos,
    verifica existencias, crea Pedido y PedidoDetalle con el precio vigente,
@@ -147,7 +156,9 @@ BEGIN
 			E.Nombre AS Estado,
 			P.FechaPedido,
 			P.FechaRetiro,
-			P.Total
+			P.Total,
+			P.FechaEntrega,
+			P.JustificacionEntrega
 	FROM	dbo.Pedido P
 	INNER JOIN dbo.Usuario U ON U.UsuarioId = P.UsuarioId
 	INNER JOIN dbo.EstadoPedido E ON E.EstadoPedidoId = P.EstadoPedidoId

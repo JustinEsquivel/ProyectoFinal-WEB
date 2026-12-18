@@ -1,0 +1,32 @@
+@model ProyectoFinal_WEB.Models.Pedidos.PedidoViewModel
+@* Línea de tiempo del pedido (detalle del cliente y del administrador). *@
+@{
+    var pasos = new[]
+    {
+        (Id: 1, Nombre: "Pendiente", Icono: "hourglass-split"),
+        (Id: 2, Nombre: "En preparación", Icono: "basket"),
+        (Id: 3, Nombre: "Listo para retiro", Icono: "bag-check"),
+        (Id: 4, Nombre: "Entregado", Icono: "check2-circle")
+    };
+    var cancelado = Model.EstadoPedidoId == 5;
+}
+
+<ol class="linea-tiempo @(cancelado ? "cancelado" : "")" aria-label="Avance del pedido">
+    @foreach (var paso in pasos)
+    {
+        var clase = cancelado ? string.Empty
+            : paso.Id < Model.EstadoPedidoId || Model.EstadoPedidoId == 4 ? "hecho"
+            : paso.Id == Model.EstadoPedidoId ? "actual"
+            : string.Empty;
+
+        <li class="@clase" aria-current="@(clase == "actual" ? "step" : null)">
+            <span class="paso-icono"><i class="bi bi-@(cancelado ? "x-lg" : paso.Icono)"></i></span>
+            @paso.Nombre
+        </li>
+    }
+</ol>
+
+@if (cancelado)
+{
+    <p class="text-center text-danger fw-semibold mt-3 mb-0"><i class="bi bi-x-circle"></i> Este pedido fue cancelado.</p>
+}

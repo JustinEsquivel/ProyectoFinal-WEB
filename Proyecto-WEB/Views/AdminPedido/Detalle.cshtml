@@ -1,79 +1,59 @@
-﻿@model ProyectoFinal_WEB.Models.Pedidos.PedidoDetalleViewModel
-@using System.Globalization
+@model ProyectoFinal_WEB.Models.Pedidos.PedidoDetalleViewModel
 @using ProyectoFinal_WEB.Models.Pedidos
 
 @{
-    ViewData["Title"] = "Detalle del pedido";
+    ViewData["Title"] = $"Pedido #{Model.Pedido.PedidoId}";
+    ViewData["ClaseColumnaPedido"] = "col-12";
+    ViewData["RecargarTrasCambio"] = true;
 
-    var cultura = CultureInfo.GetCultureInfo("es-CR");
-
-    var encabezado = new List<PedidoViewModel>
-    {
-        Model.Pedido
-    };
+    var pedido = Model.Pedido;
+    var encabezado = new List<PedidoViewModel> { pedido };
 }
 
-<section class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1>Detalle del pedido #@Model.Pedido.PedidoId</h1>
+<section class="st-pagina">
+    <div class="container-lg">
 
-        <a asp-action="Index"
-           class="btn btn-outline-secondary">
-            Volver a pedidos
-        </a>
-    </div>
+        <partial name="_EncabezadoPagina" model='new EncabezadoPaginaViewModel
+        {
+            Etiqueta = "Administración",
+            Titulo = $"Pedido #{pedido.PedidoId}",
+            Descripcion = $"Realizado por {pedido.NombreUsuario} el {FormatoHelper.FechaHora(pedido.FechaPedido)}",
+            Icono = "receipt",
+            Migas =
+            {
+                new("Panel", Url.Action("Index", "Admin")),
+                new("Gestionar pedidos", Url.Action("Index", "AdminPedido"))
+            },
+            Acciones = { new("Volver a pedidos", Url.Action("Index", "AdminPedido"), "arrow-left") }
+        }' />
 
-    <partial name="_ModalPedidoAdmin" />
+        <partial name="_ModalPedidoAdmin" />
 
-    <div class="mb-4">
-        <partial name="_TarjetasPedidosAdmin"
-                 model="encabezado" />
-    </div>
+        <div class="row g-4">
+            <div class="col-lg-8 d-flex flex-column gap-4">
+                <div class="panel-st p-4">
+                    <h2 class="titulo-seccion mb-4"><i class="bi bi-signpost-split"></i> Avance del pedido</h2>
+                    <partial name="_LineaTiempoPedido" model="pedido" />
+                </div>
 
-    <p>
-        <strong>Correo del cliente:</strong>
-        @Model.Pedido.Correo
-    </p>
+                <partial name="_LineasPedido" model="Model" />
+            </div>
 
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead>
-                <tr>
-                    <th>Producto</th>
-                    <th class="text-end">Cantidad</th>
-                    <th class="text-end">Precio unitario</th>
-                    <th class="text-end">Subtotal</th>
-                </tr>
-            </thead>
+            <div class="col-lg-4">
+                <div class="row g-4">
+                    <partial name="_TarjetasPedidosAdmin" model="encabezado" />
+                </div>
 
-            <tbody>
-                @foreach (var linea in Model.Lineas)
-                {
-                    <tr>
-                        <td>@linea.Nombre</td>
-                        <td class="text-end">@linea.Cantidad</td>
-
-                        <td class="text-end">
-                            ₡@linea.PrecioUnitario.ToString("N2", cultura)
-                        </td>
-
-                        <td class="text-end">
-                            ₡@linea.Subtotal.ToString("N2", cultura)
-                        </td>
-                    </tr>
-                }
-            </tbody>
-
-            <tfoot>
-                <tr>
-                    <th colspan="3" class="text-end">Total</th>
-
-                    <th class="text-end">
-                        ₡@Model.Pedido.Total.ToString("N2", cultura)
-                    </th>
-                </tr>
-            </tfoot>
-        </table>
+                <div class="panel-st p-4 mt-4">
+                    <h2 class="titulo-seccion mb-3"><i class="bi bi-person-badge"></i> Cliente</h2>
+                    <ul class="resumen-lista">
+                        <li><span><i class="bi bi-person"></i> Nombre</span><strong>@pedido.NombreUsuario</strong></li>
+                        <li><span><i class="bi bi-envelope"></i> Correo</span><strong class="text-break"><a href="mailto:@pedido.Correo">@pedido.Correo</a></strong></li>
+                        <li><span><i class="bi bi-calendar-event"></i> Retiro</span><strong>@(pedido.FechaRetiro.HasValue ? FormatoHelper.FechaLarga(pedido.FechaRetiro.Value) : "Sin fecha")</strong></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
     </div>
 </section>
 

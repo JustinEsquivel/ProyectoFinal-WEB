@@ -161,6 +161,8 @@ CREATE TABLE [dbo].[Pedido](
 	[FechaPedido]		[datetime] NOT NULL CONSTRAINT [DF_Pedido_FechaPedido] DEFAULT (GETDATE()),
 	[FechaRetiro]		[datetime] NULL,
 	[Total]				[decimal](10, 2) NOT NULL,
+	[FechaEntrega]		[datetime] NULL,
+	[JustificacionEntrega]	[varchar](250) NULL,
  CONSTRAINT [PK_Pedido] PRIMARY KEY CLUSTERED ([PedidoId] ASC),
  CONSTRAINT [FK_Pedido_Usuario] FOREIGN KEY ([UsuarioId]) REFERENCES [dbo].[Usuario]([UsuarioId]),
  CONSTRAINT [FK_Pedido_EstadoPedido] FOREIGN KEY ([EstadoPedidoId]) REFERENCES [dbo].[EstadoPedido]([EstadoPedidoId])
@@ -807,6 +809,15 @@ GO
 USE [SuperTico_BD]
 GO
 
+/* Datos de la entrega (los usa CU-12): por si la base se creó antes de agregarlos al script 01. */
+IF COL_LENGTH('dbo.Pedido', 'FechaEntrega') IS NULL
+	ALTER TABLE dbo.Pedido ADD FechaEntrega datetime NULL;
+GO
+
+IF COL_LENGTH('dbo.Pedido', 'JustificacionEntrega') IS NULL
+	ALTER TABLE dbo.Pedido ADD JustificacionEntrega varchar(250) NULL;
+GO
+
 /* CU-08: convierte el carrito del usuario en un pedido "Pendiente".
    Todo ocurre en una sola transacción: valida la fecha, bloquea los productos,
    verifica existencias, crea Pedido y PedidoDetalle con el precio vigente,
@@ -943,7 +954,9 @@ BEGIN
 			E.Nombre AS Estado,
 			P.FechaPedido,
 			P.FechaRetiro,
-			P.Total
+			P.Total,
+			P.FechaEntrega,
+			P.JustificacionEntrega
 	FROM	dbo.Pedido P
 	INNER JOIN dbo.Usuario U ON U.UsuarioId = P.UsuarioId
 	INNER JOIN dbo.EstadoPedido E ON E.EstadoPedidoId = P.EstadoPedidoId
@@ -1079,7 +1092,9 @@ BEGIN
         E.Nombre AS Estado,
         P.FechaPedido,
         P.FechaRetiro,
-        P.Total
+        P.Total,
+        P.FechaEntrega,
+        P.JustificacionEntrega
     FROM dbo.Pedido P
     INNER JOIN dbo.Usuario U
         ON U.UsuarioId = P.UsuarioId
@@ -1096,9 +1111,16 @@ BEGIN
 END
 GO
 
+/* Avanza el pedido al siguiente estado: Pendiente → En preparación → Listo para retiro → Entregado.
+   Reglas para pasar a "Entregado":
+   - Después de la hora de cierre (@HoraCierre) no se entregan pedidos.
+   - Si todavía no es la fecha de retiro, se exige una justificación (mínimo 10 caracteres),
+     que queda guardada en el pedido junto con la fecha de entrega. */
 CREATE OR ALTER PROCEDURE dbo.sp_AdminPedido_CambiarEstado
     @PedidoId int,
-    @EstadoActualId int
+    @EstadoActualId int,
+    @Justificacion varchar(250) = NULL,
+    @HoraCierre int = 20
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1106,12 +1128,17 @@ BEGIN
 
     DECLARE @EstadoGuardado int;
     DECLARE @UsuarioId int;
+    DECLARE @FechaRetiro date;
+    DECLARE @Ahora datetime = GETDATE();
+
+    SET @Justificacion = NULLIF(LTRIM(RTRIM(@Justificacion)), '');
 
     BEGIN TRANSACTION;
 
     SELECT
         @EstadoGuardado = EstadoPedidoId,
-        @UsuarioId = UsuarioId
+        @UsuarioId = UsuarioId,
+        @FechaRetiro = CONVERT(date, FechaRetiro)
     FROM dbo.Pedido WITH (UPDLOCK, HOLDLOCK)
     WHERE PedidoId = @PedidoId;
 
@@ -1152,8 +1179,44 @@ BEGIN
         RETURN;
     END;
 
+    /* Reglas de la entrega (estado 3 → 4) */
+    IF @EstadoGuardado = 3
+    BEGIN
+        IF DATEPART(HOUR, @Ahora) >= @HoraCierre
+        BEGIN
+            ROLLBACK TRANSACTION;
+
+            SELECT
+                @UsuarioId AS UsuarioId,
+                @EstadoGuardado AS EstadoPedidoId,
+                CONCAT(N'El supermercado ya cerró (cierra a las ', @HoraCierre,
+                       N':00). El pedido se puede entregar a partir de mañana.') AS Mensaje;
+
+            RETURN;
+        END;
+
+        IF @FechaRetiro > CONVERT(date, @Ahora) AND
+           (@Justificacion IS NULL OR LEN(@Justificacion) < 10)
+        BEGIN
+            ROLLBACK TRANSACTION;
+
+            SELECT
+                @UsuarioId AS UsuarioId,
+                @EstadoGuardado AS EstadoPedidoId,
+                CONCAT(N'El pedido está programado para retirarse el ', FORMAT(@FechaRetiro, 'dd/MM/yyyy'),
+                       N'. Para entregarlo antes indique la justificación (mínimo 10 caracteres).') AS Mensaje;
+
+            RETURN;
+        END;
+    END;
+
     UPDATE dbo.Pedido
-    SET EstadoPedidoId = @EstadoGuardado + 1
+    SET EstadoPedidoId = @EstadoGuardado + 1,
+        FechaEntrega = CASE WHEN @EstadoGuardado = 3 THEN @Ahora ELSE FechaEntrega END,
+        JustificacionEntrega = CASE
+            WHEN @EstadoGuardado = 3 AND @FechaRetiro > CONVERT(date, @Ahora) THEN @Justificacion
+            ELSE JustificacionEntrega
+        END
     WHERE PedidoId = @PedidoId;
 
     COMMIT TRANSACTION;

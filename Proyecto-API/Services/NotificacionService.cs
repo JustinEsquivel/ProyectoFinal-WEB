@@ -31,6 +31,12 @@ namespace ProyectoFinal_API.Services
             await ActualizarPendientesAsync();
         }
 
+        public async Task NotificarCuentaDesactivadaAsync(int usuarioId)
+        {
+            await _hub.Clients.Group(NotificacionHub.GrupoUsuario(usuarioId))
+                .SendAsync("CuentaDesactivada");
+        }
+
         /// <summary>
         /// Envía a los administradores la cantidad actual de pedidos "Pendiente"
         /// para que el contador del menú quede siempre correcto.

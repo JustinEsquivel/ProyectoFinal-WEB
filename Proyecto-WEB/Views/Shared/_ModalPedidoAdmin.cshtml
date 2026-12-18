@@ -1,7 +1,19 @@
-﻿<div id="configAdminPedidos"
+﻿@inject IConfiguration Configuration
+@{
+    var horaCierre = Configuration.GetValue<int?>("Variables:HoraCierre") ?? 20;
+}
+@*
+    Configuración y modal de confirmación de admin-pedidos.js (CU-12).
+    data-recargar="true": después de un cambio se recarga la página (la usa el detalle del pedido).
+*@
+
+<div id="configAdminPedidos"
      data-cambiar="@Url.Action("CambiarEstado", "AdminPedido")"
      data-cancelar="@Url.Action("Cancelar", "AdminPedido")"
      data-consultar="@Url.Action("EstadoActual", "AdminPedido")"
+     data-hora-cierre="@horaCierre"
+     data-hora-cierre-texto="@DateTime.Today.AddHours(horaCierre).ToString("h:mm tt", new System.Globalization.CultureInfo("es-CR"))"
+     data-recargar="@(ViewData["RecargarTrasCambio"] is true ? "true" : "false")"
      hidden>
     @Html.AntiForgeryToken()
 </div>
@@ -12,18 +24,14 @@
      aria-live="polite">
 </div>
 
-<div class="modal fade"
+<div class="modal fade modal-st"
      id="modalPedidoAdmin"
      tabindex="-1"
      aria-labelledby="tituloModalPedido"
      aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="tituloModalPedido">
-                    Confirmar operación
-                </h5>
-
+            <div class="modal-header pb-0">
                 <button type="button"
                         class="btn-close"
                         data-bs-dismiss="modal"
@@ -31,19 +39,41 @@
                 </button>
             </div>
 
-            <div class="modal-body">
+            <div class="modal-body text-center">
+                <div id="iconoModalPedido" class="aviso-icono mx-auto mb-3" aria-hidden="true">
+                    <i class="bi bi-arrow-right-circle"></i>
+                </div>
+
+                <h2 class="h4 mb-2" id="tituloModalPedido">Confirmar operación</h2>
                 <p id="textoModalPedido" class="mb-0"></p>
+
+                @* Entrega antes de la fecha de retiro: el SP exige la justificación *@
+                <div id="bloqueJustificacion" class="justificacion-st text-start d-none">
+                    <label for="justificacionEntrega" class="form-label fw-semibold mb-1">
+                        <i class="bi bi-exclamation-triangle text-warning"></i> Justificación de la entrega anticipada
+                    </label>
+                    <p class="small text-muted mb-2" id="textoJustificacion"></p>
+                    <textarea id="justificacionEntrega"
+                              class="form-control"
+                              maxlength="250"
+                              placeholder="Ejemplo: el cliente se presentó hoy en la tienda con su número de pedido y solicitó retirarlo."></textarea>
+                    <div class="d-flex justify-content-between small mt-1">
+                        <span class="text-danger" id="errorJustificacion"></span>
+                        <span class="text-muted"><span id="contadorJustificacion">0</span>/250</span>
+                    </div>
+                </div>
             </div>
 
-            <div class="modal-footer">
+            <div class="modal-footer justify-content-center">
                 <button type="button"
-                        class="btn btn-outline-secondary"
-                        data-bs-dismiss="modal">
+                        class="btn btn-outline-secondary btn-pill px-4"
+                        data-bs-dismiss="modal"
+                        id="volverPedidoAdmin">
                     Volver
                 </button>
 
                 <button type="button"
-                        class="btn btn-primary"
+                        class="btn btn-primary btn-pill px-4"
                         id="confirmarPedidoAdmin">
                     Confirmar
                 </button>

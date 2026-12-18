@@ -5,116 +5,156 @@
     var usuarioActual = Context.Session.GetInt32(SesionHelper.UsuarioId);
 }
 
-<section class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1>Administrar usuarios</h1>
+<section class="st-pagina">
+    <div class="container-lg">
 
-        <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary">
-            Volver al panel
-        </a>
-    </div>
+        <partial name="_EncabezadoPagina" model='new EncabezadoPaginaViewModel
+        {
+            Etiqueta = "Administración",
+            Titulo = "Usuarios",
+            Descripcion = "Asigne roles y active o desactive cuentas. Un usuario desactivado sale del sistema de inmediato.",
+            Icono = "people",
+            Migas = { new("Panel", Url.Action("Index", "Admin")) },
+            Acciones = { new("Volver al panel", Url.Action("Index", "Admin"), "arrow-left") }
+        }' />
 
-    @if (ViewBag.Error != null)
-    {
-        <div class="alert alert-warning">@ViewBag.Error</div>
-    }
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-warning">@ViewBag.Error</div>
+        }
 
-    <div id="configAdminUsuarios"
-         data-cambiar-rol="@Url.Action("CambiarRol", "AdminUsuario")"
-         data-cambiar-estado="@Url.Action("CambiarEstado", "AdminUsuario")"
-         hidden>
-        @Html.AntiForgeryToken()
-    </div>
-
-    <div id="mensajeAdminUsuarios" class="alert d-none" role="alert" aria-live="polite"></div>
-
-    <div class="row g-3 align-items-end mb-3">
-        <div class="col-md-6">
-            <label for="buscarUsuario" class="form-label">Buscar usuario</label>
-            <input type="search" id="buscarUsuario" class="form-control" placeholder="Nombre o correo electrónico" autocomplete="off">
+        <div id="configAdminUsuarios"
+             data-cambiar-rol="@Url.Action("CambiarRol", "AdminUsuario")"
+             data-cambiar-estado="@Url.Action("CambiarEstado", "AdminUsuario")"
+             hidden>
+            @Html.AntiForgeryToken()
         </div>
-        <div class="col-md-6 text-md-end">
-            Usuarios mostrados: <strong id="cantidadUsuarios">@Model.Count</strong>
+
+        <div id="mensajeAdminUsuarios" class="alert d-none" role="alert" aria-live="polite"></div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-lima">
+                    <div class="kpi-icono"><i class="bi bi-people"></i></div>
+                    <div><div class="kpi-valor">@Model.Count</div><div class="kpi-titulo">Usuarios registrados</div></div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-verde">
+                    <div class="kpi-icono"><i class="bi bi-shield-check"></i></div>
+                    <div><div class="kpi-valor">@Model.Count(u => u.NombreRol == SesionHelper.RolAdministrador)</div><div class="kpi-titulo">Administradores</div></div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-azul">
+                    <div class="kpi-icono"><i class="bi bi-person"></i></div>
+                    <div><div class="kpi-valor">@Model.Count(u => u.NombreRol != SesionHelper.RolAdministrador)</div><div class="kpi-titulo">Clientes</div></div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card kpi-amarillo">
+                    <div class="kpi-icono"><i class="bi bi-person-slash"></i></div>
+                    <div><div class="kpi-valor">@Model.Count(u => !u.Activo)</div><div class="kpi-titulo">Desactivados</div></div>
+                </div>
+            </div>
         </div>
-    </div>
 
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead>
-                <tr>
-                    <th>Nombre</th>
-                    <th>Correo electrónico</th>
-                    <th>Rol</th>
-                    <th>Fecha de registro</th>
-                    <th>Estado</th>
-                    <th class="text-end">Acciones</th>
-                </tr>
-            </thead>
-            <tbody id="tablaUsuarios">
-                @foreach (var usuario in Model)
-                {
-                    var esUsuarioActual = usuario.UsuarioId == usuarioActual;
-                    var esAdministrador = usuario.NombreRol == SesionHelper.RolAdministrador;
-
-                    <tr data-fila-usuario="@usuario.UsuarioId"
-                        data-busqueda="@($"{usuario.NombreUsuario} {usuario.Correo}".ToLowerInvariant())">
-                        <td>
-                            @usuario.NombreUsuario
-                            @if (esUsuarioActual)
-                            {
-                                <span class="badge bg-info text-dark">Usted</span>
-                            }
-                        </td>
-                        <td>@usuario.Correo</td>
-                        <td data-rol>@usuario.NombreRol</td>
-                        <td>@FormatoHelper.FechaLarga(usuario.FechaRegistro)</td>
-                        <td>
-                            <span data-estado class="badge @(usuario.Activo ? "bg-success" : "bg-secondary")">
-                                @(usuario.Activo ? "Activo" : "Inactivo")
-                            </span>
-                        </td>
-                        <td class="text-end text-nowrap">
-                            @if (!esUsuarioActual)
-                            {
-                                <button type="button" class="btn btn-outline-primary btn-sm"
-                                        data-operacion="rol"
-                                        data-id="@usuario.UsuarioId"
-                                        data-nombre="@usuario.NombreUsuario"
-                                        data-rol-id="@(esAdministrador ? 2 : 1)">
-                                    @(esAdministrador ? "Hacer cliente" : "Hacer administrador")
-                                </button>
-                                <button type="button" class="btn btn-sm @(usuario.Activo ? "btn-outline-danger" : "btn-outline-success")"
-                                        data-operacion="estado"
-                                        data-id="@usuario.UsuarioId"
-                                        data-nombre="@usuario.NombreUsuario"
-                                        data-activo="@(usuario.Activo ? "false" : "true")">
-                                    @(usuario.Activo ? "Desactivar" : "Activar")
-                                </button>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-
-    <p id="sinResultadosUsuarios" class="text-muted @(Model.Count > 0 ? "d-none" : "")">
-        No se encontraron usuarios.
-    </p>
-
-    <div class="modal fade" id="modalUsuarioAdmin" tabindex="-1" aria-labelledby="tituloModalUsuario" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="tituloModalUsuario">Confirmar operación</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        <div class="panel-st">
+            <div class="panel-st-cabecera">
+                <h2><i class="bi bi-people"></i> Usuarios <span id="cantidadUsuarios" class="contador-st">@Model.Count</span></h2>
+                <div class="form-st" style="min-width: min(100%, 340px);">
+                    <label for="buscarUsuario" class="visually-hidden">Buscar usuario</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="search" id="buscarUsuario" class="form-control" placeholder="Buscar por nombre o correo" autocomplete="off">
+                    </div>
                 </div>
-                <div class="modal-body">
-                    <p id="textoModalUsuario" class="mb-0"></p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Volver</button>
-                    <button type="button" class="btn btn-primary" id="confirmarUsuarioAdmin">Confirmar</button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table tabla-st align-middle">
+                    <thead>
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Rol</th>
+                            <th>Registro</th>
+                            <th>Estado</th>
+                            <th class="text-end pe-4">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaUsuarios">
+                        @foreach (var usuario in Model)
+                        {
+                            var esUsuarioActual = usuario.UsuarioId == usuarioActual;
+                            var esAdministrador = usuario.NombreRol == SesionHelper.RolAdministrador;
+
+                            <tr data-fila-usuario="@usuario.UsuarioId"
+                                data-busqueda="@($"{usuario.NombreUsuario} {usuario.Correo}".ToLowerInvariant())">
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="avatar-st">@FormatoHelper.Iniciales(usuario.NombreUsuario)</span>
+                                        <div class="lh-sm">
+                                            <strong>@usuario.NombreUsuario</strong>
+                                            @if (esUsuarioActual)
+                                            {
+                                                <span class="chip-st chip-usted ms-1">Usted</span>
+                                            }
+                                            <small class="d-block text-muted">@usuario.Correo</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span data-rol class="chip-st @(esAdministrador ? "chip-rol-admin" : "chip-rol-cliente")">@usuario.NombreRol</span>
+                                </td>
+                                <td class="text-muted small">@FormatoHelper.FechaLarga(usuario.FechaRegistro)</td>
+                                <td>
+                                    <span data-estado class="chip-st @(usuario.Activo ? "chip-activo" : "chip-inactivo")">@(usuario.Activo ? "Activo" : "Inactivo")</span>
+                                </td>
+                                <td class="text-end pe-4 text-nowrap">
+                                    @if (!esUsuarioActual)
+                                    {
+                                        <button type="button" class="btn btn-outline-primary btn-sm btn-pill"
+                                                data-operacion="rol"
+                                                data-id="@usuario.UsuarioId"
+                                                data-nombre="@usuario.NombreUsuario"
+                                                data-rol-id="@(esAdministrador ? 2 : 1)">
+                                            @(esAdministrador ? "Hacer cliente" : "Hacer administrador")
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-pill @(usuario.Activo ? "btn-outline-danger" : "btn-outline-success")"
+                                                data-operacion="estado"
+                                                data-id="@usuario.UsuarioId"
+                                                data-nombre="@usuario.NombreUsuario"
+                                                data-activo="@(usuario.Activo ? "false" : "true")">
+                                            @(usuario.Activo ? "Desactivar" : "Activar")
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="sinResultadosUsuarios" class="vacio-st @(Model.Count > 0 ? "d-none" : "")">
+                <i class="bi bi-search"></i> No se encontraron usuarios.
+            </div>
+        </div>
+
+        <div class="modal fade modal-st" id="modalUsuarioAdmin" tabindex="-1" aria-labelledby="tituloModalUsuario" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header pb-0">
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body text-center">
+                        <div class="aviso-icono mx-auto mb-3" aria-hidden="true"><i class="bi bi-person-gear"></i></div>
+                        <h2 class="h4 mb-2" id="tituloModalUsuario">Confirmar operación</h2>
+                        <p id="textoModalUsuario" class="mb-0"></p>
+                    </div>
+                    <div class="modal-footer justify-content-center">
+                        <button type="button" class="btn btn-outline-secondary btn-pill px-4" data-bs-dismiss="modal">Volver</button>
+                        <button type="button" class="btn btn-primary btn-pill px-4" id="confirmarUsuarioAdmin">Confirmar</button>
+                    </div>
                 </div>
             </div>
         </div>

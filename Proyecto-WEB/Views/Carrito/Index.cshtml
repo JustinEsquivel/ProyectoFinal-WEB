@@ -4,12 +4,22 @@
     ViewData["Title"] = "Mi carrito";
 }
 
-<section class="container py-5">
-    <h1>Mi carrito</h1>
+<section class="st-pagina">
+    <div class="container-lg">
 
-    <p role="status" id="avisoCarrito"></p>
-    <div id="contenidoCarrito">
-        <partial name="_Contenido" model="Model" />
+        <partial name="_EncabezadoPagina" model='new EncabezadoPaginaViewModel
+        {
+            Etiqueta = "Compra para retirar en tienda",
+            Titulo = "Mi carrito",
+            Descripcion = "Revise las cantidades y confirme su pedido. El pago se hace en el supermercado al retirar.",
+            Icono = "basket2",
+            Acciones = { new("Seguir comprando", Url.Action("Index", "Home") + "#catalogo", "arrow-left") }
+        }' />
+
+        <p role="status" id="avisoCarrito" class="small fw-semibold text-primary"></p>
+        <div id="contenidoCarrito">
+            <partial name="_Contenido" model="Model" />
+        </div>
     </div>
 </section>
 @section Scripts {

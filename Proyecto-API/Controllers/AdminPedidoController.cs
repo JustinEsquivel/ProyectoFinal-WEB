@@ -83,6 +83,8 @@ namespace ProyectoFinal_API.Controllers
 			var parametros = new DynamicParameters();
 			parametros.Add("@PedidoId", modelo.PedidoId);
 			parametros.Add("@EstadoActualId", modelo.EstadoActualId);
+			parametros.Add("@Justificacion", modelo.Justificacion);
+			parametros.Add("@HoraCierre", configuration.GetValue<int?>("Pedidos:HoraCierre") ?? 20);
 
 			var resultado = conexion.QuerySingle<ResultadoEstadoPedido>(
 				"sp_AdminPedido_CambiarEstado",

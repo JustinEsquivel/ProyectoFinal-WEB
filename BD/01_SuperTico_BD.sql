@@ -129,6 +129,8 @@ CREATE TABLE [dbo].[Pedido](
 	[FechaPedido]		[datetime] NOT NULL CONSTRAINT [DF_Pedido_FechaPedido] DEFAULT (GETDATE()),
 	[FechaRetiro]		[datetime] NULL,
 	[Total]				[decimal](10, 2) NOT NULL,
+	[FechaEntrega]		[datetime] NULL,
+	[JustificacionEntrega]	[varchar](250) NULL,
  CONSTRAINT [PK_Pedido] PRIMARY KEY CLUSTERED ([PedidoId] ASC),
  CONSTRAINT [FK_Pedido_Usuario] FOREIGN KEY ([UsuarioId]) REFERENCES [dbo].[Usuario]([UsuarioId]),
  CONSTRAINT [FK_Pedido_EstadoPedido] FOREIGN KEY ([EstadoPedidoId]) REFERENCES [dbo].[EstadoPedido]([EstadoPedidoId])

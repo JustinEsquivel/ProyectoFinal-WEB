@@ -1,4 +1,8 @@
+using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Data.SqlClient;
+using ProyectoFinal_API.Models;
+using System.Security.Claims;
 using Microsoft.IdentityModel.Tokens;
 using ProyectoFinal_API.Hubs;
 using ProyectoFinal_API.Middleware;
@@ -7,6 +11,9 @@ using Scalar.AspNetCore;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Encabezado de la respuesta 401 cuando el usuario fue desactivado (CU-13)
+const string EncabezadoUsuarioDesactivado = "X-Usuario-Desactivado";
 
 // Configuración personal de cada integrante (cadena de conexión, correo).
 // Este archivo NO se sube a GitHub (está en .gitignore).
@@ -63,6 +70,41 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 var token = context.Request.Query["access_token"];
                 if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments("/hubs/notificaciones"))
                     context.Token = token;
+
+                return Task.CompletedTask;
+            },
+
+            // CU-13: un usuario desactivado no puede seguir usando la API aunque su token no haya vencido
+            OnTokenValidated = context =>
+            {
+                if (!int.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var usuarioId))
+                {
+                    context.Fail("El token no identifica al usuario.");
+                    return Task.CompletedTask;
+                }
+
+                var configuracion = context.HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+                using var conexion = new SqlConnection(configuracion.GetConnectionString("DefaultConnection"));
+
+                var parametros = new DynamicParameters();
+                parametros.Add("@UsuarioId", usuarioId);
+
+                var usuario = conexion.QueryFirstOrDefault<UsuarioResponse>("sp_Usuario_ConsultarPorId", parametros);
+
+                if (usuario is not { Activo: true })
+                {
+                    context.HttpContext.Items[EncabezadoUsuarioDesactivado] = true;
+                    context.Fail("El usuario está desactivado.");
+                }
+
+                return Task.CompletedTask;
+            },
+
+            // La WEB lee este encabezado para avisar que la cuenta se desactivó (y no que la sesión venció)
+            OnChallenge = context =>
+            {
+                if (context.HttpContext.Items.ContainsKey(EncabezadoUsuarioDesactivado))
+                    context.Response.Headers[EncabezadoUsuarioDesactivado] = "true";
 
                 return Task.CompletedTask;
             }

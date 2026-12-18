@@ -1,4 +1,16 @@
 @inject IConfiguration Configuration
+@{
+    var controlador = ViewContext.RouteData.Values["controller"]?.ToString();
+    var accion = ViewContext.RouteData.Values["action"]?.ToString();
+    var consulta = Context.Request.Query;
+    var enInicio = controlador == "Home" && accion == "Index";
+    var hayFiltros = consulta.Keys.Any(k => k is "busqueda" or "categoriaId" or "ofertas" or "orden");
+    var autenticado = Context.Session.EstaAutenticado();
+    var esAdmin = Context.Session.EsAdministrador();
+    var nombreUsuario = Context.Session.GetString(SesionHelper.NombreUsuario);
+    var horaCierreTexto = DateTime.Today.AddHours(Configuration.GetValue<int?>("Variables:HoraCierre") ?? 20).ToString("h:mm tt", new System.Globalization.CultureInfo("es-CR"));
+    string Activo(bool condicion) => condicion ? "activo" : string.Empty;
+}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -16,6 +28,8 @@
     <link rel="stylesheet" type="text/css" href="~/css/style.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/account.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/catalogo.css" asp-append-version="true">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="~/css/supertico.css" asp-append-version="true">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -103,138 +117,151 @@
 
     </div>
 
-    <header>
+    <header class="st-header">
         <div class="container-fluid">
-            <div class="row py-3 border-bottom align-items-center">
+            <div class="row py-3 align-items-center g-3">
 
                 <div class="col-sm-4 col-lg-2 text-center text-sm-start d-flex gap-3 justify-content-center justify-content-md-start">
-                    <div class="d-flex align-items-center my-3 my-sm-0">
+                    <div class="d-flex align-items-center">
                         <a asp-controller="Home" asp-action="Index">
-                            <img src="~/images/logo.png" asp-append-version="true" alt="Súper Tico" class="img-fluid" width="240">
+                            <img src="~/images/logo.png" asp-append-version="true" alt="Súper Tico" class="img-fluid" width="230">
                         </a>
                     </div>
                     <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar"
-                            aria-controls="offcanvasNavbar">
+                            aria-controls="offcanvasNavbar" aria-label="Ver categorías">
                         <svg width="24" height="24" viewBox="0 0 24 24"><use xlink:href="#menu"></use></svg>
                     </button>
                 </div>
 
-                <div class="col-sm-6 offset-sm-2 offset-md-0 col-lg-4">
-                    <div class="search-bar row bg-light p-2 rounded-4">
+                <div class="col-sm-8 col-lg-6 offset-lg-1">
+                    <div class="search-bar row bg-light p-2 rounded-4 mx-0">
                         <div class="col-11">
-                            <form id="search-form"
-                                  asp-controller="Home"
-                                  asp-action="Index"
-                                  method="get">
-
+                            <form id="search-form" asp-controller="Home" asp-action="Index" method="get">
                                 <input type="search"
                                        name="busqueda"
                                        value="@Context.Request.Query["busqueda"]"
                                        class="form-control border-0 bg-transparent"
-                                       placeholder="Buscar productos"
+                                       placeholder="Buscar frutas, abarrotes, bebidas..."
                                        aria-label="Buscar productos"
                                        maxlength="150">
                             </form>
                         </div>
-                        <div class="col-1">
-                            <button type="submit"
-                                    form="search-form"
-                                    class="border-0 bg-transparent p-0"
-                                    aria-label="Buscar">
-                                <svg width="24" height="24">
-                                    <use href="#search"></use>
-                                </svg>
+                        <div class="col-1 d-flex align-items-center justify-content-end">
+                            <button type="submit" form="search-form" class="border-0 bg-transparent p-0" aria-label="Buscar">
+                                <svg width="24" height="24"><use href="#search"></use></svg>
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <div class="col-lg-4">
-                    <ul class="navbar-nav list-unstyled d-flex flex-row gap-3 gap-lg-3 justify-content-center flex-wrap align-items-center mb-0 fw-bold text-uppercase text-dark fs-7">
-                        @if (Context.Session.EsAdministrador())
-                        {
-                            <li class="nav-item">
-                                <a asp-controller="Admin" asp-action="Index" class="nav-link d-flex align-items-center gap-1">
-                                    Panel
-                                    @* Pedidos pendientes: lo llena y actualiza notificaciones.js *@
-                                    <span id="badgePedidosPendientes" class="badge rounded-pill bg-danger d-none" title="Pedidos pendientes">0</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a asp-controller="Admin" asp-action="Categorias" class="nav-link">Categorías</a>
-                            </li>
-                            <li class="nav-item">
-                                <a asp-controller="Admin" asp-action="Productos" class="nav-link">Productos e inventario</a>
-                            </li>
-                            <li class="nav-item">
-                                <a asp-controller="AdminPedido" asp-action="Index" class="nav-link">Gestionar pedidos</a>
-                            </li>
-                            <li class="nav-item">
-                                <a asp-controller="AdminUsuario" asp-action="Index" class="nav-link">Usuarios</a>
-                            </li>
-}
-                        else
-                        {
-                            @* Menú del Visitante y del Cliente *@
-                            <li class="nav-item">
-                                <a asp-controller="Home" asp-action="Index" class="nav-link">Productos</a>
-                            </li>
-                        }
-                    </ul>
-                </div>
-
-                <div class="col-sm-8 col-lg-2 d-flex gap-5 align-items-center justify-content-center justify-content-sm-end">
-                    <ul class="d-flex justify-content-end list-unstyled m-0 align-items-center">
-                        @if (Context.Session.EstaAutenticado())
-                        {
-                            <li class="dropdown">
-                                <a href="#" class="p-2 mx-1 d-flex align-items-center gap-1 text-dark dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Mi cuenta">
-                                    <svg width="24" height="24"><use xlink:href="#user"></use></svg>
-                                </a>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><span class="dropdown-item-text fw-bold">@Context.Session.GetString(SesionHelper.NombreUsuario)</span></li>
-                                    <li><span class="dropdown-item-text small text-muted">@Context.Session.GetString(SesionHelper.Rol)</span></li>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li><a asp-controller="Cuenta" asp-action="MiPerfil" class="dropdown-item">Mi perfil</a></li>
-                                    @if (Context.Session.GetString(SesionHelper.Rol) == SesionHelper.RolCliente)
-                                    {
-                                        <li><a asp-controller="MisPedidos" asp-action="Index" class="dropdown-item">Mis pedidos</a></li>
-                                    }
-                                    <li><a asp-controller="Cuenta" asp-action="CambiarContrasena" class="dropdown-item">Cambiar contraseña</a></li>
-                                    <li><a asp-controller="Cuenta" asp-action="CerrarSesion" class="dropdown-item">Cerrar sesión</a></li>
-                                </ul>
-                            </li>
-                        }
-                        else
-                        {
-                            <li>
-                                <a asp-controller="Cuenta" asp-action="IniciarSesion" class="p-2 mx-1" aria-label="Iniciar sesión" title="Iniciar sesión">
-                                    <svg width="24" height="24"><use xlink:href="#user"></use></svg>
-                                </a>
-                            </li>
-                        }
-                        <li>
-                            <a asp-controller="Carrito" asp-action="Index" class="p-2 mx-1" aria-label="Ver carrito">
-                                <svg width="24" height="24"><use xlink:href="#shopping-bag"></use></svg>
+                <div class="col-lg-3 d-flex gap-2 align-items-center justify-content-center justify-content-lg-end">
+                    @if (autenticado)
+                    {
+                        <div class="dropdown">
+                            <a href="#" class="st-cuenta dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Mi cuenta">
+                                <span class="avatar-st">@FormatoHelper.Iniciales(nombreUsuario)</span>
+                                <span class="d-none d-xl-block text-start">
+                                    <small>Hola,</small>
+                                    <strong>@nombreUsuario</strong>
+                                </span>
                             </a>
-                        </li>
-                    </ul>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li class="px-3 py-2">
+                                    <strong class="d-block text-dark lh-sm">@nombreUsuario</strong>
+                                    <span class="chip-st @(esAdmin ? "chip-rol-admin" : "chip-rol-cliente") mt-1">@Context.Session.GetString(SesionHelper.Rol)</span>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                @if (esAdmin)
+                                {
+                                    <li><a asp-controller="Admin" asp-action="Index" class="dropdown-item"><i class="bi bi-speedometer2"></i> Panel administrativo</a></li>
+                                }
+                                else
+                                {
+                                    <li><a asp-controller="MisPedidos" asp-action="Index" class="dropdown-item"><i class="bi bi-receipt"></i> Mis pedidos</a></li>
+                                    <li><a asp-controller="Carrito" asp-action="Index" class="dropdown-item"><i class="bi bi-basket"></i> Mi carrito</a></li>
+                                }
+                                <li><a asp-controller="Cuenta" asp-action="MiPerfil" class="dropdown-item"><i class="bi bi-person"></i> Mi perfil</a></li>
+                                <li><a asp-controller="Cuenta" asp-action="CambiarContrasena" class="dropdown-item"><i class="bi bi-shield-lock"></i> Cambiar contraseña</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a asp-controller="Cuenta" asp-action="CerrarSesion" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right text-danger"></i> Cerrar sesión</a></li>
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <a asp-controller="Cuenta" asp-action="IniciarSesion" class="btn btn-primary btn-pill px-3">
+                            <i class="bi bi-person"></i> Iniciar sesión
+                        </a>
+                        <a asp-controller="Cuenta" asp-action="Registro" class="btn btn-outline-primary btn-pill px-3 d-none d-xl-inline-flex">Crear cuenta</a>
+                    }
+
+                    @if (!esAdmin)
+                    {
+                        <a asp-controller="Carrito" asp-action="Index" class="st-icono-boton" aria-label="Ver carrito" title="Mi carrito">
+                            <i class="bi bi-basket2"></i>
+                        </a>
+                    }
                 </div>
 
             </div>
         </div>
+
+        <nav class="st-nav" aria-label="Menú principal">
+            <div class="container-fluid d-flex align-items-center justify-content-between gap-3">
+                <ul class="st-nav-enlaces">
+                    @if (esAdmin)
+                    {
+                        <li>
+                            <a asp-controller="Admin" asp-action="Index" class="st-nav-enlace @Activo(controlador == "Admin" && accion == "Index")">
+                                <i class="bi bi-speedometer2"></i> Panel
+                                @* Pedidos pendientes: lo llena y actualiza notificaciones.js *@
+                                <span id="badgePedidosPendientes" class="badge rounded-pill badge-pendientes d-none" title="Pedidos pendientes">0</span>
+                            </a>
+                        </li>
+                        <li><a asp-controller="AdminPedido" asp-action="Index" class="st-nav-enlace @Activo(controlador == "AdminPedido")"><i class="bi bi-receipt-cutoff"></i> Gestionar pedidos</a></li>
+                        <li><a asp-controller="Admin" asp-action="Productos" class="st-nav-enlace @Activo(controlador == "Admin" && (accion == "Productos" || accion == "FormularioProducto"))"><i class="bi bi-box-seam"></i> Productos e inventario</a></li>
+                        <li><a asp-controller="Admin" asp-action="Categorias" class="st-nav-enlace @Activo(controlador == "Admin" && (accion == "Categorias" || accion == "FormularioCategoria"))"><i class="bi bi-grid"></i> Categorías</a></li>
+                        <li><a asp-controller="AdminUsuario" asp-action="Index" class="st-nav-enlace @Activo(controlador == "AdminUsuario")"><i class="bi bi-people"></i> Usuarios</a></li>
+                        <li><a asp-controller="Home" asp-action="Index" class="st-nav-enlace @Activo(controlador == "Home")"><i class="bi bi-shop"></i> Ver tienda</a></li>
+                    }
+                    else
+                    {
+                        <li><a asp-controller="Home" asp-action="Index" class="st-nav-enlace @Activo(enInicio && !hayFiltros)"><i class="bi bi-house-door"></i> Inicio</a></li>
+                        <li><a asp-controller="Home" asp-action="Index" asp-fragment="catalogo" asp-route-orden="nombre" class="st-nav-enlace @Activo(enInicio && hayFiltros && consulta["ofertas"].Count == 0 && consulta["orden"] != "populares" && consulta["orden"] != "recientes")"><i class="bi bi-grid"></i> Catálogo</a></li>
+                        <li><a asp-controller="Home" asp-action="Index" asp-route-ofertas="true" asp-fragment="catalogo" class="st-nav-enlace @Activo(enInicio && consulta["ofertas"].Count > 0)"><i class="bi bi-tag"></i> Ofertas</a></li>
+                        <li><a asp-controller="Home" asp-action="Index" asp-route-orden="populares" asp-fragment="catalogo" class="st-nav-enlace @Activo(enInicio && consulta["orden"] == "populares")"><i class="bi bi-fire"></i> Más vendidos</a></li>
+                        <li><a asp-controller="Home" asp-action="Index" asp-route-orden="recientes" asp-fragment="catalogo" class="st-nav-enlace @Activo(enInicio && consulta["orden"] == "recientes")"><i class="bi bi-stars"></i> Recién llegados</a></li>
+                        @if (autenticado)
+                        {
+                            <li><a asp-controller="MisPedidos" asp-action="Index" class="st-nav-enlace @Activo(controlador == "MisPedidos")"><i class="bi bi-receipt"></i> Mis pedidos</a></li>
+                        }
+                    }
+                </ul>
+
+                <span class="st-nav-info d-none d-xl-flex align-items-center gap-2">
+                    @if (esAdmin)
+                    {
+                        <i class="bi bi-shield-check"></i> <span>Modo <strong>administrador</strong></span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-bag-check"></i> <span>Retiro en tienda · pedidos para hoy hasta las <strong>@horaCierreTexto</strong></span>
+                    }
+                </span>
+            </div>
+        </nav>
     </header>
 
     @RenderBody()
 
-    <footer class="py-5">
+    <footer class="py-5 st-footer">
         <div class="container-lg">
             <div class="row g-4">
 
                 <div class="col-lg-4 col-md-6">
                     <div class="footer-menu">
-                        <img src="~/images/logo.png" asp-append-version="true" width="240" alt="SÃºper Tico" class="img-fluid">
-                        <p class="mt-3">Supermercado con pedidos en lÃ­nea para retirar en tienda. Usted compra desde la pÃ¡gina y nosotros lo alistamos.</p>
+                        <img src="~/images/logo.png" asp-append-version="true" width="240" alt="Súper Tico" class="img-fluid">
+                        <p class="mt-3">Supermercado con pedidos en línea para retirar en tienda. Usted compra desde la página y nosotros lo alistamos.</p>
                     </div>
                 </div>
 
@@ -242,10 +269,10 @@
                     <div class="footer-menu">
                         <h5 class="widget-title">Comprar</h5>
                         <ul class="menu-list list-unstyled">
-                            <li class="menu-item"><a asp-controller="Home" asp-action="Index" asp-fragment="catalogo" class="nav-link">CatÃ¡logo</a></li>
+                            <li class="menu-item"><a asp-controller="Home" asp-action="Index" asp-fragment="catalogo" class="nav-link">Catálogo</a></li>
                             <li class="menu-item"><a asp-controller="Home" asp-action="Index" asp-route-ofertas="true" asp-fragment="catalogo" class="nav-link">Ofertas</a></li>
-                            <li class="menu-item"><a asp-controller="Home" asp-action="Index" asp-route-orden="populares" asp-fragment="catalogo" class="nav-link">MÃ¡s vendidos</a></li>
-                            <li class="menu-item"><a asp-controller="Home" asp-action="Index" asp-route-orden="recientes" asp-fragment="catalogo" class="nav-link">ReciÃ©n llegados</a></li>
+                            <li class="menu-item"><a asp-controller="Home" asp-action="Index" asp-route-orden="populares" asp-fragment="catalogo" class="nav-link">Más vendidos</a></li>
+                            <li class="menu-item"><a asp-controller="Home" asp-action="Index" asp-route-orden="recientes" asp-fragment="catalogo" class="nav-link">Recién llegados</a></li>
                         </ul>
                     </div>
                 </div>
@@ -261,14 +288,14 @@
                                     <li class="menu-item"><a asp-controller="Carrito" asp-action="Index" class="nav-link">Mi carrito</a></li>
                                 }
                                 <li class="menu-item"><a asp-controller="Cuenta" asp-action="MiPerfil" class="nav-link">Mi perfil</a></li>
-                                <li class="menu-item"><a asp-controller="Cuenta" asp-action="CambiarContrasena" class="nav-link">Cambiar contraseÃ±a</a></li>
-                                <li class="menu-item"><a asp-controller="Cuenta" asp-action="CerrarSesion" class="nav-link">Cerrar sesiÃ³n</a></li>
+                                <li class="menu-item"><a asp-controller="Cuenta" asp-action="CambiarContrasena" class="nav-link">Cambiar contraseña</a></li>
+                                <li class="menu-item"><a asp-controller="Cuenta" asp-action="CerrarSesion" class="nav-link">Cerrar sesión</a></li>
                             }
                             else
                             {
-                                <li class="menu-item"><a asp-controller="Cuenta" asp-action="IniciarSesion" class="nav-link">Iniciar sesiÃ³n</a></li>
+                                <li class="menu-item"><a asp-controller="Cuenta" asp-action="IniciarSesion" class="nav-link">Iniciar sesión</a></li>
                                 <li class="menu-item"><a asp-controller="Cuenta" asp-action="Registro" class="nav-link">Crear cuenta</a></li>
-                                <li class="menu-item"><a asp-controller="Cuenta" asp-action="RecuperarContrasena" class="nav-link">Recuperar contraseÃ±a</a></li>
+                                <li class="menu-item"><a asp-controller="Cuenta" asp-action="RecuperarContrasena" class="nav-link">Recuperar contraseña</a></li>
                             }
                         </ul>
                     </div>
@@ -276,13 +303,13 @@
 
                 <div class="col-lg-4 col-md-6">
                     <div class="footer-menu">
-                        <h5 class="widget-title">Â¿CÃ³mo funciona?</h5>
+                        <h5 class="widget-title">¿Cómo funciona?</h5>
                         <ol class="ps-3 mb-0">
                             <li>Agregue productos al carrito.</li>
-                            <li>Confirme el pedido y elija el dÃ­a de retiro (hoy o en los prÃ³ximos 7 dÃ­as).</li>
-                            <li>Le avisamos cuando estÃ© listo y pasa a recogerlo.</li>
+                            <li>Confirme el pedido y elija el día de retiro (hoy o en los próximos 7 días).</li>
+                            <li>Le avisamos cuando esté listo y pasa a recogerlo.</li>
                         </ol>
-                        <p class="mt-2 small text-body-tertiary">Los pedidos para el mismo dÃ­a se reciben hasta las @(Configuration.GetValue<int?>("Variables:HoraCierre") ?? 20):00.</p>
+                        <p class="mt-2 small text-body-tertiary">Los pedidos para el mismo día se reciben hasta las @(Configuration.GetValue<int?>("Variables:HoraCierre") ?? 20):00.</p>
                     </div>
                 </div>
 
