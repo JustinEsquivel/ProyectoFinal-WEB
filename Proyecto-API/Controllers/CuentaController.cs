@@ -205,6 +205,18 @@ namespace ProyectoFinal_API.Controllers
 
         #region Inicio de Sesión (CU-02)
 
+        /// <summary>
+        /// Confirma que la sesión sigue siendo válida. La WEB lo consulta al abrir pantallas protegidas:
+        /// si el usuario fue desactivado (CU-13), la autenticación responde 401 con el encabezado X-Usuario-Desactivado.
+        /// </summary>
+        [Authorize]
+        [HttpGet]
+        [Route("VerificarSesion")]
+        public IActionResult VerificarSesion()
+        {
+            return Ok();
+        }
+
         [HttpPost]
         [Route("IniciarSesion")]
         public IActionResult IniciarSesion(IniciarSesionRequestModel model)

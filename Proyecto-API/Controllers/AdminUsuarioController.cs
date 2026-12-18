@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using ProyectoFinal_API.Models.Admin;
+using ProyectoFinal_API.Services;
 using System.Data;
 using System.Security.Claims;
 
@@ -12,7 +13,7 @@ namespace ProyectoFinal_API.Controllers
 	[ApiController]
 	[Authorize(Roles = "Administrador")]
 	[Route("api/[controller]")]
-	public class AdminUsuarioController(IConfiguration configuration) : ControllerBase
+	public class AdminUsuarioController(IConfiguration configuration, INotificacionService notificacion) : ControllerBase
 	{
 		#region Consultar usuarios
 
@@ -52,9 +53,12 @@ namespace ProyectoFinal_API.Controllers
 			return Responder(resultado, "El rol del usuario se actualizó. El cambio se aplica la próxima vez que inicie sesión.");
 		}
 
-		/// <summary>Activa o desactiva un usuario. El administrador no puede desactivarse a sí mismo.</summary>
+		/// <summary>
+		/// Activa o desactiva un usuario. El administrador no puede desactivarse a sí mismo.
+		/// Al desactivarlo se le avisa en tiempo real para que la WEB le cierre la sesión.
+		/// </summary>
 		[HttpPut("CambiarEstado")]
-		public IActionResult CambiarEstado(CambiarEstadoUsuarioRequest modelo)
+		public async Task<IActionResult> CambiarEstado(CambiarEstadoUsuarioRequest modelo)
 		{
 			using var conexion = CrearConexion();
 
@@ -67,6 +71,9 @@ namespace ProyectoFinal_API.Controllers
 				"sp_AdminUsuario_CambiarEstado",
 				parametros,
 				commandType: CommandType.StoredProcedure);
+
+			if (resultado.Mensaje == null && !modelo.Activo)
+				await notificacion.NotificarCuentaDesactivadaAsync(modelo.UsuarioId);
 
 			return Responder(resultado, modelo.Activo ? "El usuario se activó." : "El usuario se desactivó.");
 		}

@@ -17,5 +17,8 @@ namespace ProyectoFinal_API.Services
 
         /// <summary>Avisa a los administradores que un cliente canceló su pedido (CU-09).</summary>
         Task NotificarCancelacionClienteAsync(int pedidoId, string cliente);
+
+        /// <summary>Avisa al usuario que su cuenta fue desactivada, para cerrarle la sesión al instante (CU-13).</summary>
+        Task NotificarCuentaDesactivadaAsync(int usuarioId);
     }
 }

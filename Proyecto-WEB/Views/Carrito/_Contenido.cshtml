@@ -1,103 +1,138 @@
 @model CarritoViewModel
-    @if (TempData["MensajeCarrito"] is string mensaje)
-    {
-        <div class="alert alert-success" role="status">@mensaje</div>
-    }
+@* Contenido del carrito: carritoCantidad.js lo reemplaza completo al cambiar una cantidad. *@
 
-    @if (TempData["ErrorCarrito"] is string error)
-    {
-        <div class="alert alert-warning" role="alert">@error</div>
-    }
+@if (TempData["MensajeCarrito"] is string mensaje)
+{
+    <div class="alert alert-success d-flex align-items-center gap-2" role="status"><i class="bi bi-check-circle-fill"></i> @mensaje</div>
+}
 
-    @if (Model.Productos.Count == 0)
-    {
-        <p>Su carrito está vacío.</p>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table align-middle">
-                <thead>
-                    <tr>
-                        <th scope="col">Producto</th>
-                        <th scope="col">Precio</th>
-                        <th scope="col">Cantidad</th>
-                        <th scope="col">Subtotal</th>
-                        <th scope="col">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var producto in Model.Productos)
-                    {
-                        <tr>
-                            <td>
-                                <span class="fw-bold">@producto.Nombre</span>
-                                @if (!producto.Activo)
-                                {
-                                    <p class="text-danger mb-0">Producto no disponible.</p>
-                                }
-                                else if (producto.Existencias == 0)
-                                {
-                                    <p class="text-danger mb-0">Agotado.</p>
-                                }
-                                else
-                                {
-                                    <p class="small mb-0">Disponibles: @producto.Existencias</p>
-                                    @if (producto.Cantidad > producto.Existencias)
-                                    {
-                                        <p class="text-danger mb-0">Reduzca la cantidad según las existencias.</p>
-                                    }
-                                }
-                            </td>
-                            <td>
-                                ₡@producto.Precio.ToString("N2")
-                                @if (producto.PorcentajeDescuento > 0)
-                                {
-                                    <br />
-                                    <del class="small text-body-tertiary">₡@producto.PrecioOriginal.ToString("N2")</del>
-                                    <span class="badge bg-success">-@producto.PorcentajeDescuento %</span>
-                                }
-                            </td>
-                            <td>
-                                <form asp-controller="Carrito" asp-action="Modificar" data-cantidad method="post"
-                                      class="d-flex gap-2 align-items-center">
-                                    <input type="hidden" name="ProductoId" value="@producto.ProductoId">
-                                    <input type="number" name="Cantidad" value="@producto.Cantidad"
-                                           min="1" max="@producto.Existencias" step="1" required
-                                           class="form-control" style="width: 90px;"
-                                           aria-label="Cantidad de @producto.Nombre"
-                                           disabled="@(!producto.Activo || producto.Existencias == 0)">
-                                    <button type="submit" class="btn btn-outline-primary"
-                                            disabled="@(!producto.Activo || producto.Existencias == 0)">
-                                        Actualizar
-                                    </button>
-                                </form>
-                            </td>
-                            <td>₡@producto.Subtotal.ToString("N2")</td>
-                            <td>
-                                <form asp-controller="Carrito" asp-action="Eliminar" method="post">
-                                    <input type="hidden" name="ProductoId" value="@producto.ProductoId">
-                                    <button type="submit" class="btn btn-outline-danger">Eliminar</button>
-                                </form>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+@if (TempData["ErrorCarrito"] is string error)
+{
+    <div class="alert alert-warning d-flex align-items-center gap-2" role="alert"><i class="bi bi-exclamation-triangle-fill"></i> @error</div>
+}
+
+@if (Model.Productos.Count == 0)
+{
+    <div class="panel-st vacio-st">
+        <i class="bi bi-basket"></i>
+        <p class="mb-3">Su carrito está vacío.</p>
+        <a asp-controller="Home" asp-action="Index" asp-fragment="catalogo" class="btn btn-primary btn-pill px-4">Ver catálogo</a>
+    </div>
+}
+else
+{
+    @* CU-08: si algún producto no alcanza, primero hay que ajustarlo *@
+    var puedeConfirmar = Model.Productos.All(producto => producto.Activo && producto.Cantidad <= producto.Existencias);
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="panel-st">
+                <div class="panel-st-cabecera">
+                    <h2><i class="bi bi-basket2"></i> Productos <span class="contador-st">@Model.Productos.Sum(p => p.Cantidad)</span></h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table tabla-st align-middle">
+                        <thead>
+                            <tr>
+                                <th scope="col">Producto</th>
+                                <th scope="col" class="text-end">Precio</th>
+                                <th scope="col">Cantidad</th>
+                                <th scope="col" class="text-end">Subtotal</th>
+                                <th scope="col" class="pe-4"><span class="visually-hidden">Acciones</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var producto in Model.Productos)
+                            {
+                                var sinExistencias = !producto.Activo || producto.Cantidad > producto.Existencias;
+                                <tr class="@(sinExistencias ? "fila-alerta" : "")">
+                                    <td>
+                                        <div class="d-flex align-items-center gap-3">
+                                            <img src="@(string.IsNullOrWhiteSpace(producto.ImagenUrl) ? "/images/sin-imagen.svg" : producto.ImagenUrl)" alt="" class="miniatura-st" loading="lazy" />
+                                            <div class="lh-sm">
+                                                <strong>@producto.Nombre</strong>
+                                                @if (!producto.Activo)
+                                                {
+                                                    <p class="text-danger small mb-0">Producto no disponible.</p>
+                                                }
+                                                else if (producto.Existencias == 0)
+                                                {
+                                                    <p class="text-danger small mb-0">Agotado.</p>
+                                                }
+                                                else
+                                                {
+                                                    <p class="small text-muted mb-0">Disponibles: @producto.Existencias</p>
+                                                    @if (producto.Cantidad > producto.Existencias)
+                                                    {
+                                                        <p class="text-danger small mb-0">Reduzca la cantidad según las existencias.</p>
+                                                    }
+                                                }
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        @FormatoHelper.Colones(producto.Precio)
+                                        @if (producto.PorcentajeDescuento > 0)
+                                        {
+                                            <br />
+                                            <del class="small text-body-tertiary">@FormatoHelper.Colones(producto.PrecioOriginal)</del>
+                                            <span class="chip-st chip-oferta">-@producto.PorcentajeDescuento %</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <form asp-controller="Carrito" asp-action="Modificar" data-cantidad method="post"
+                                              class="d-flex gap-2 align-items-center form-st">
+                                            <input type="hidden" name="ProductoId" value="@producto.ProductoId">
+                                            <input type="number" name="Cantidad" value="@producto.Cantidad"
+                                                   min="1" max="@producto.Existencias" step="1" required
+                                                   class="form-control text-center py-2" style="width: 84px;"
+                                                   aria-label="Cantidad de @producto.Nombre"
+                                                   disabled="@(!producto.Activo || producto.Existencias == 0)">
+                                            <button type="submit" class="btn-accion" title="Actualizar cantidad" aria-label="Actualizar cantidad de @producto.Nombre"
+                                                    disabled="@(!producto.Activo || producto.Existencias == 0)">
+                                                <i class="bi bi-arrow-repeat"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                    <td class="text-end fw-semibold text-nowrap">@FormatoHelper.Colones(producto.Subtotal)</td>
+                                    <td class="pe-4">
+                                        <form asp-controller="Carrito" asp-action="Eliminar" method="post">
+                                            <input type="hidden" name="ProductoId" value="@producto.ProductoId">
+                                            <button type="submit" class="btn-accion peligro" title="Eliminar" aria-label="Eliminar @producto.Nombre"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
 
-        <p class="fs-4 fw-bold text-end">Total: ₡@Model.Total.ToString("N2")</p>
-    }
+        <div class="col-lg-4">
+            <div class="panel-st p-4 position-sticky" style="top: 1.5rem;">
+                <h2 class="titulo-seccion mb-3"><i class="bi bi-receipt"></i> Resumen</h2>
+                <ul class="resumen-lista">
+                    <li><span>Productos</span><strong>@Model.Productos.Sum(p => p.Cantidad)</strong></li>
+                    @if (Model.Productos.Any(p => p.PorcentajeDescuento > 0))
+                    {
+                        <li><span><i class="bi bi-tag"></i> Ahorro en ofertas</span><strong class="text-success">@FormatoHelper.Colones(Model.Productos.Sum(p => (p.PrecioOriginal - p.Precio) * p.Cantidad))</strong></li>
+                    }
+                    <li><span><i class="bi bi-shop"></i> Entrega</span><strong>Retiro en tienda</strong></li>
+                </ul>
+                <div class="resumen-total"><span>Total</span><strong>@FormatoHelper.Colones(Model.Total)</strong></div>
 
-    <div class="d-flex flex-wrap gap-2 justify-content-between">
-        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary">Seguir comprando</a>
-
-        @if (Model.Productos.Count > 0)
-        {
-            @* CU-08: si algún producto no alcanza, primero hay que ajustarlo *@
-            var puedeConfirmar = Model.Productos.All(producto => producto.Activo && producto.Cantidad <= producto.Existencias);
-            <a asp-controller="Pedido" asp-action="Confirmar"
-               class="btn btn-primary @(puedeConfirmar ? "" : "disabled")"
-               aria-disabled="@(!puedeConfirmar)">Confirmar pedido</a>
-        }
+                <div class="d-grid gap-2 mt-4">
+                    <a asp-controller="Pedido" asp-action="Confirmar"
+                       class="btn btn-primary btn-pill justify-content-center py-2 @(puedeConfirmar ? "" : "disabled")"
+                       aria-disabled="@(!puedeConfirmar)"><i class="bi bi-bag-check"></i> Confirmar pedido</a>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary btn-pill justify-content-center py-2">Seguir comprando</a>
+                </div>
+                @if (!puedeConfirmar)
+                {
+                    <p class="small text-danger mt-3 mb-0">Ajuste los productos marcados antes de confirmar.</p>
+                }
+            </div>
+        </div>
     </div>
+}

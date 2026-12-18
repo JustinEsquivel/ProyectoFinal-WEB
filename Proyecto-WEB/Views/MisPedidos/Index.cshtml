@@ -1,20 +1,42 @@
 @model List<ProyectoFinal_WEB.Models.Pedidos.PedidoViewModel>
-@{ ViewData["Title"] = "Mis pedidos"; }
+@{
+    ViewData["Title"] = "Mis pedidos";
+    var activos = Model.Count(p => p.EstadoPedidoId <= 3);
+}
 
-<section class="container py-5">
-    <h1>Mis pedidos</h1>
-    @if (Model.Count == 0)
-    {
-        <p>Todavía no tiene pedidos.</p>
-        <a asp-controller="Home" asp-action="Index" asp-fragment="catalogo">Ver catálogo</a>
-    }
-    else
-    {
-        <p>Puede cancelar un pedido mientras esté pendiente.</p>
-        @foreach (var pedido in Model)
+<section class="st-pagina">
+    <div class="container-lg">
+
+        <partial name="_EncabezadoPagina" model='new EncabezadoPaginaViewModel
         {
-            <partial name="_Resumen" model="pedido" />
+            Etiqueta = "Mi cuenta",
+            Titulo = "Mis pedidos",
+            Descripcion = Model.Count == 0
+                ? "Aquí verá el avance de sus compras para retirar en tienda."
+                : $"Tiene {activos} {(activos == 1 ? "pedido en curso" : "pedidos en curso")}. Puede cancelar un pedido mientras esté pendiente.",
+            Icono = "receipt",
+            Acciones = { new("Seguir comprando", Url.Action("Index", "Home") + "#catalogo", "basket", true) }
+        }' />
+
+        @if (Model.Count == 0)
+        {
+            <div class="panel-st vacio-st">
+                <i class="bi bi-bag"></i>
+                <p class="mb-3">Todavía no tiene pedidos.</p>
+                <a asp-controller="Home" asp-action="Index" asp-fragment="catalogo" class="btn btn-primary btn-pill px-4">Ver catálogo</a>
+            </div>
         }
-        <partial name="_Cancelar" />
-    }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var pedido in Model)
+                {
+                    <div class="col-12 col-md-6 col-xl-4">
+                        <partial name="_Resumen" model="pedido" />
+                    </div>
+                }
+            </div>
+            <partial name="_Cancelar" />
+        }
+    </div>
 </section>

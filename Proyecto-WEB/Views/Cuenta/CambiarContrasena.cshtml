@@ -5,12 +5,20 @@
 
 <partial name="_AuthIcons" />
 
-<section class="auth-form padding-medium">
+<section class="auth-form st-pagina">
     <div class="container-lg">
+
+        <partial name="_EncabezadoPagina" model='new EncabezadoPaginaViewModel
+        {
+            Etiqueta = "Mi cuenta",
+            Titulo = "Cambiar contraseña",
+            Descripcion = "Ingrese su contraseña actual y la contraseña nueva.",
+            Icono = "shield-lock",
+            Acciones = { new("Mi perfil", Url.Action("MiPerfil", "Cuenta"), "person-circle") }
+        }' />
+
         <div class="row justify-content-center">
-            <div class="col-md-8 col-lg-5 col-xl-4 text-center">
-                <h2 class="auth-title">Cambiar contraseña</h2>
-                <p class="my-4">Ingrese su contraseña actual y la contraseña nueva.</p>
+            <div class="col-md-9 col-lg-6 col-xl-5 text-center"><div class="panel-st p-4 p-md-5">
 
                 @if (TempData["MensajeEstado"] is string mensaje)
                 {
@@ -54,7 +62,7 @@
                         <button class="btn btn-primary" type="submit">Guardar contraseña</button>
                     </div>
                 </form>
-            </div>
+            </div></div>
         </div>
     </div>
 </section>

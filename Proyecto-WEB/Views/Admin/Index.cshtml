@@ -1,5 +1,4 @@
 @model List<ProyectoFinal_WEB.Models.Pedidos.PedidoViewModel>
-@using ProyectoFinal_WEB.Helpers
 
 @{
     ViewData["Title"] = "Panel administrativo";
@@ -14,110 +13,140 @@
         .Where(p => p.EstadoPedidoId == 4 || p.EstadoPedidoId == 5)
         .OrderByDescending(p => p.FechaPedido)
         .ToList();
+
+    var ventasEntregadas = Model.Where(p => p.EstadoPedidoId == 4).Sum(p => p.Total);
+    var retirosHoy = pendientes.Count(p => p.FechaRetiro?.Date == DateTime.Today);
+    var nombre = Context.Session.GetString(SesionHelper.NombreUsuario);
 }
 
-<section class="container py-4">
-    <h1>Panel administrativo</h1>
+<section class="st-pagina">
+    <div class="container-lg">
 
-    <p>
-        Bienvenido,
-        @Context.Session.GetString(SesionHelper.NombreUsuario).
-    </p>
-
-    <div class="d-flex flex-wrap gap-2 mb-4">
-        <a asp-controller="Admin"
-           asp-action="Categorias"
-           class="btn btn-primary">
-            Categorías
-        </a>
-
-        <a asp-controller="Admin"
-           asp-action="Productos"
-           class="btn btn-primary">
-            Productos e inventario
-        </a>
-
-        <a asp-controller="AdminPedido"
-           asp-action="Index"
-           class="btn btn-primary">
-            Gestionar pedidos
-        </a>
-
-        <a asp-controller="AdminUsuario"
-           asp-action="Index"
-           class="btn btn-primary">
-            Usuarios
-        </a>
-    </div>
-
-    @if (ViewBag.ErrorPedidos != null)
-    {
-        <div class="alert alert-warning">
-            @ViewBag.ErrorPedidos
-        </div>
-    }
-
-    <partial name="_ModalPedidoAdmin" />
-
-    <h2 class="h4">
-        Pedidos por atender
-        <span id="cantidadPorAtender"
-              class="badge bg-warning text-dark">
-            @pendientes.Count
-        </span>
-    </h2>
-
-    <p class="text-muted">
-        Pedidos pendientes, en preparación y listos para retiro.
-    </p>
-
-    <div id="pedidosPorAtender" class="row g-3 mb-5">
-        @if (pendientes.Count > 0)
+        <partial name="_EncabezadoPagina" model='new EncabezadoPaginaViewModel
         {
-            @foreach (var pedido in pendientes)
+            Etiqueta = "Administración",
+            Titulo = "Panel administrativo",
+            Descripcion = $"Hola, {nombre}. Hoy hay {retirosHoy} {(retirosHoy == 1 ? "pedido programado" : "pedidos programados")} para retirar en tienda.",
+            Icono = "speedometer2",
+            Acciones =
             {
-                var tarjeta = new List<
-                    ProyectoFinal_WEB.Models.Pedidos.PedidoViewModel>
-                {
-                    pedido
-                };
-
-                <div class="col-12">
-                    <partial name="_TarjetasPedidosAdmin"
-                             model="tarjeta" />
-                </div>
+                new("Gestionar pedidos", Url.Action("Index", "AdminPedido"), "receipt-cutoff", true),
+                new("Crear producto", Url.Action("FormularioProducto", "Admin"), "plus-lg")
             }
+        }' />
+
+        @if (ViewBag.ErrorPedidos != null)
+        {
+            <div class="alert alert-warning">@ViewBag.ErrorPedidos</div>
         }
-    </div>
 
-    <h2 class="h4">
-        Historial
-        <span id="cantidadHistorial"
-              class="badge bg-secondary">
-            @historial.Count
-        </span>
-    </h2>
-
-    <p class="text-muted">
-        Pedidos entregados y cancelados.
-    </p>
-
-    <div id="historialPedidos" class="row g-3">
-        @if (historial.Count > 0)
-        {
-            @foreach (var pedido in historial)
-            {
-                var tarjeta = new List<
-                    ProyectoFinal_WEB.Models.Pedidos.PedidoViewModel>
-                {
-                    pedido
-                };
-
-                <div class="col-12">
-                    <partial name="_TarjetasPedidosAdmin"
-                             model="tarjeta" />
+        @* Indicadores: cuántos pedidos hay en cada estado (admin-pedidos.js los actualiza) *@
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-3">
+                <div class="kpi-card kpi-amarillo">
+                    <div class="kpi-icono"><i class="bi bi-hourglass-split"></i></div>
+                    <div>
+                        <div class="kpi-valor" data-kpi-estado="1">@Model.Count(p => p.EstadoPedidoId == 1)</div>
+                        <div class="kpi-titulo">Pendientes de preparar</div>
+                    </div>
                 </div>
-            }
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="kpi-card kpi-azul">
+                    <div class="kpi-icono"><i class="bi bi-basket"></i></div>
+                    <div>
+                        <div class="kpi-valor" data-kpi-estado="2">@Model.Count(p => p.EstadoPedidoId == 2)</div>
+                        <div class="kpi-titulo">En preparación</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="kpi-card kpi-lima">
+                    <div class="kpi-icono"><i class="bi bi-bag-check"></i></div>
+                    <div>
+                        <div class="kpi-valor" data-kpi-estado="3">@Model.Count(p => p.EstadoPedidoId == 3)</div>
+                        <div class="kpi-titulo">Listos para retiro</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="kpi-card kpi-verde">
+                    <div class="kpi-icono"><i class="bi bi-cash-stack"></i></div>
+                    <div>
+                        <div class="kpi-valor">@FormatoHelper.Colones(ventasEntregadas)</div>
+                        <div class="kpi-titulo">Ventas entregadas (<span data-kpi-estado="4">@Model.Count(p => p.EstadoPedidoId == 4)</span> pedidos)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* Accesos rápidos *@
+        <div class="row g-3 mb-5">
+            <div class="col-md-6 col-xl-3">
+                <a asp-controller="AdminPedido" asp-action="Index" class="acceso-card">
+                    <span class="acceso-icono"><i class="bi bi-receipt-cutoff"></i></span>
+                    <span><strong>Gestionar pedidos</strong><small>Filtrar, avanzar estados y cancelar</small></span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <a asp-controller="Admin" asp-action="Productos" class="acceso-card">
+                    <span class="acceso-icono"><i class="bi bi-box-seam"></i></span>
+                    <span><strong>Productos e inventario</strong><small>Precios, ofertas y existencias</small></span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <a asp-controller="Admin" asp-action="Categorias" class="acceso-card">
+                    <span class="acceso-icono"><i class="bi bi-grid"></i></span>
+                    <span><strong>Categorías</strong><small>Organización del catálogo</small></span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <a asp-controller="AdminUsuario" asp-action="Index" class="acceso-card">
+                    <span class="acceso-icono"><i class="bi bi-people"></i></span>
+                    <span><strong>Usuarios</strong><small>Roles y acceso al sistema</small></span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+
+        <partial name="_ModalPedidoAdmin" />
+
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h2 class="titulo-seccion">
+                <i class="bi bi-lightning-charge"></i> Pedidos por atender
+                <span id="cantidadPorAtender" class="contador-st">@pendientes.Count</span>
+            </h2>
+            <span class="text-muted small">Ordenados por fecha de retiro: primero los más urgentes.</span>
+        </div>
+
+        <div id="pedidosPorAtender" class="row g-4 mb-2">
+            <partial name="_TarjetasPedidosAdmin" model="pendientes" />
+        </div>
+        <div id="sinPedidosPorAtender" class="panel-st vacio-st mb-2 @(pendientes.Count > 0 ? "d-none" : "")">
+            <i class="bi bi-emoji-smile"></i>
+            No hay pedidos por atender. ¡Todo al día!
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-5 mb-3">
+            <h2 class="titulo-seccion">
+                <i class="bi bi-clock-history"></i> Historial
+                <span id="cantidadHistorial" class="contador-st">@historial.Count</span>
+            </h2>
+            <span class="text-muted small">Pedidos entregados y cancelados.</span>
+        </div>
+
+        <div id="historialPedidos" class="row g-4">
+            <partial name="_TarjetasPedidosAdmin" model="historial" />
+        </div>
+        @if (historial.Count == 0)
+        {
+            <div class="panel-st vacio-st">
+                <i class="bi bi-inbox"></i>
+                Todavía no hay pedidos entregados ni cancelados.
+            </div>
         }
     </div>
 </section>

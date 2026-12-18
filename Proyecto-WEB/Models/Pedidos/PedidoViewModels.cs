@@ -52,6 +52,12 @@ namespace ProyectoFinal_WEB.Models.Pedidos
         public DateTime FechaPedido { get; set; }
         public DateTime? FechaRetiro { get; set; }
         public decimal Total { get; set; }
+
+        /// <summary>Fecha y hora de la entrega (solo en estado "Entregado").</summary>
+        public DateTime? FechaEntrega { get; set; }
+
+        /// <summary>Motivo registrado cuando se entregó antes de la fecha de retiro (CU-12).</summary>
+        public string? JustificacionEntrega { get; set; }
     }
 
     /// <summary>Línea del detalle de un pedido, con el precio guardado al confirmar.</summary>

@@ -1,18 +1,66 @@
 @model ProyectoFinal_WEB.Models.Pedidos.PedidoViewModel
-<article class="border rounded-3 p-3 mb-3 d-flex flex-wrap align-items-center gap-3" data-pedido="@Model.PedidoId">
-    <div class="me-auto">
-        <h2 class="fs-5 mb-1">Pedido #@Model.PedidoId</h2>
-        <small>@Model.FechaPedido.ToString("dd/MM/yyyy HH:mm")</small>
+@* Tarjeta de un pedido del cliente (CU-09). misPedidos.js usa article[data-pedido], [data-estado] y [data-cancelar]. *@
+@{
+    var claseEstado = FormatoHelper.ClaseEstado(Model.EstadoPedidoId);
+    var aviso = FormatoHelper.AvisoRetiro(Model.FechaRetiro, Model.EstadoPedidoId);
+    var enListado = ViewContext.RouteData.Values["action"]?.ToString() == "Index";
+}
+
+<article class="pedido-card @claseEstado" data-pedido="@Model.PedidoId">
+    <div class="pedido-card-cabecera">
+        <div>
+            <h2 class="pedido-numero">Pedido #@Model.PedidoId</h2>
+            <span class="pedido-fecha"><i class="bi bi-clock"></i> @FormatoHelper.FechaHora(Model.FechaPedido)</span>
+        </div>
+        <span class="estado-chip @claseEstado" data-estado>@Model.Estado</span>
     </div>
-    <div class="me-auto">Retiro<br /><strong>@(Model.FechaRetiro?.ToString("dd/MM/yyyy") ?? "Sin fecha")</strong></div>
-    <div class="me-auto">Total<br /><strong>₡@Model.Total.ToString("N2")</strong></div>
-    <span class="badge rounded-pill @(Model.Estado == "Pendiente" ? "bg-warning text-dark" : "bg-secondary")" data-estado>@Model.Estado</span>
-    @if (ViewContext.RouteData.Values["action"]?.ToString() == "Index")
+
+    <div class="pedido-card-cuerpo">
+        <ul class="pedido-datos">
+            <li>
+                <small><i class="bi bi-calendar-event"></i> Retiro</small>
+                <strong>
+                    @(Model.FechaRetiro.HasValue ? FormatoHelper.FechaCorta(Model.FechaRetiro.Value) : "Sin fecha")
+                    @if (aviso is { } avisoRetiro)
+                    {
+                        <span class="aviso-retiro @avisoRetiro.Clase">@avisoRetiro.Texto</span>
+                    }
+                </strong>
+            </li>
+            <li class="pedido-total">
+                <small><i class="bi bi-cash-coin"></i> Total</small>
+                <strong>@FormatoHelper.Colones(Model.Total)</strong>
+            </li>
+        </ul>
+
+        @if (Model.EstadoPedidoId == 3)
+        {
+            <p class="pedido-nota"><i class="bi bi-bag-check"></i> ¡Su pedido está listo! Puede retirarlo en la tienda.</p>
+        }
+        @if (Model.FechaEntrega.HasValue)
+        {
+            <p class="pedido-nota entregado"><i class="bi bi-check2-circle"></i> Entregado el @FormatoHelper.FechaHora(Model.FechaEntrega.Value)</p>
+        }
+
+        <div class="pedido-progreso" data-paso="@Model.EstadoPedidoId" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="pedido-progreso-etiquetas" aria-hidden="true">
+            <span>Recibido</span><span>Preparando</span><span>Listo</span><span>Entregado</span>
+        </div>
+    </div>
+
+    @if (enListado || Model.EstadoPedidoId == 1)
     {
-        <a asp-action="Detalle" asp-route-id="@Model.PedidoId" class="btn btn-outline-primary">Ver detalle</a>
-    }
-    @if (Model.Estado == "Pendiente")
-    {
-        <button type="button" class="btn btn-outline-danger" data-cancelar>Cancelar pedido</button>
+        <div class="pedido-card-pie">
+            @if (enListado)
+            {
+                <a asp-action="Detalle" asp-route-id="@Model.PedidoId" class="btn btn-outline-primary"><i class="bi bi-eye"></i> Ver detalle</a>
+            }
+            @if (Model.EstadoPedidoId == 1)
+            {
+                <button type="button" class="btn btn-outline-danger ms-auto" data-cancelar><i class="bi bi-x-lg"></i> Cancelar pedido</button>
+            }
+        </div>
     }
 </article>

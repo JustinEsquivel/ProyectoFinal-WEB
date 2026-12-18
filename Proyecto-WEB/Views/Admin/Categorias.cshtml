@@ -3,50 +3,76 @@
     ViewData["Title"] = "Categorías";
 }
 
-<section class="container py-4">
-    <h1>Categorías</h1>
-    <partial name="_MensajesAdmin" />
+<section class="st-pagina">
+    <div class="container-lg">
 
-    <a asp-action="FormularioCategoria" class="btn btn-primary mb-3">Crear categoría</a>
-    <a asp-action="Index" class="btn btn-outline-secondary mb-3">Volver al panel</a>
+        <partial name="_EncabezadoPagina" model='new EncabezadoPaginaViewModel
+        {
+            Etiqueta = "Administración",
+            Titulo = "Categorías",
+            Descripcion = "Organice el catálogo: cada producto pertenece a una categoría.",
+            Icono = "grid",
+            Migas = { new("Panel", Url.Action("Index", "Admin")) },
+            Acciones =
+            {
+                new("Crear categoría", Url.Action("FormularioCategoria", "Admin"), "plus-lg", true),
+                new("Volver al panel", Url.Action("Index", "Admin"), "arrow-left")
+            }
+        }' />
 
-    @if (Model.Count == 0 && ViewBag.Error == null)
-    {
-        <p>No hay categorías registradas.</p>
-    }
+        <partial name="_MensajesAdmin" />
 
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead>
-                <tr>
-                    <th>Nombre</th>
-                    <th>Descripción</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var fila in Model)
-                {
-                    <tr>
-                        <td>@fila.Nombre</td>
-                        <td>@fila.Descripcion</td>
-                        <td>
-                            <a asp-action="FormularioCategoria"
-                               asp-route-id="@fila.CategoriaId"
-                               class="btn btn-sm btn-outline-primary">Editar</a>
+        <div class="panel-st">
+            <div class="panel-st-cabecera">
+                <h2><i class="bi bi-grid"></i> Categorías registradas <span class="contador-st">@Model.Count</span></h2>
+            </div>
 
-                            <form asp-action="EliminarCategoria"
-                                  asp-route-id="@fila.CategoriaId"
-                                  method="post" class="d-inline"
-                                  onsubmit="return confirm('¿Desea eliminar esta categoría?');">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">
-                                    Eliminar
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+            @if (Model.Count == 0 && ViewBag.Error == null)
+            {
+                <div class="vacio-st"><i class="bi bi-grid"></i> No hay categorías registradas.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table tabla-st align-middle">
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Descripción</th>
+                                <th class="text-end pe-4">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var fila in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-3">
+                                            <span class="miniatura-st vacia"><i class="bi bi-tags"></i></span>
+                                            <strong>@fila.Nombre</strong>
+                                        </div>
+                                    </td>
+                                    <td class="text-muted">@fila.Descripcion</td>
+                                    <td class="text-end pe-4 text-nowrap">
+                                        <a asp-action="FormularioCategoria"
+                                           asp-route-id="@fila.CategoriaId"
+                                           class="btn-accion" title="Editar" aria-label="Editar @fila.Nombre"><i class="bi bi-pencil"></i></a>
+
+                                        <form asp-action="EliminarCategoria"
+                                              asp-route-id="@fila.CategoriaId"
+                                              method="post" class="d-inline"
+                                              onsubmit="return confirm('¿Desea eliminar esta categoría?');">
+                                            <button type="submit" class="btn-accion peligro" title="Eliminar" aria-label="Eliminar @fila.Nombre">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
     </div>
 </section>

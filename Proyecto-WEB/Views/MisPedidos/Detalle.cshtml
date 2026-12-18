@@ -1,20 +1,49 @@
 @model ProyectoFinal_WEB.Models.Pedidos.PedidoDetalleViewModel
-@{ ViewData["Title"] = "Detalle del pedido"; }
-<section class="container py-5">
-    <a asp-action="Index">Volver a mis pedidos</a>
-    <h1 class="my-4">Detalle del pedido</h1>
-    <partial name="_Resumen" model="Model.Pedido" />
-    <div class="table-responsive">
-        <table class="table">
-            <thead><tr><th>Producto</th><th>Cantidad</th><th>Precio unitario</th><th>Subtotal</th></tr></thead>
-            <tbody>
-                @foreach (var linea in Model.Lineas)
-                {
-                    <tr><td>@linea.Nombre</td><td>@linea.Cantidad</td>
-                        <td>₡@linea.PrecioUnitario.ToString("N2")</td><td>₡@linea.Subtotal.ToString("N2")</td></tr>
-                }
-            </tbody>
-        </table>
+@{
+    ViewData["Title"] = $"Pedido #{Model.Pedido.PedidoId}";
+    var pedido = Model.Pedido;
+}
+
+<section class="st-pagina">
+    <div class="container-lg">
+
+        <partial name="_EncabezadoPagina" model='new EncabezadoPaginaViewModel
+        {
+            Etiqueta = "Mi cuenta",
+            Titulo = $"Pedido #{pedido.PedidoId}",
+            Descripcion = $"Realizado el {FormatoHelper.FechaHora(pedido.FechaPedido)}",
+            Icono = "receipt",
+            Migas = { new("Mis pedidos", Url.Action("Index", "MisPedidos")) },
+            Acciones = { new("Volver a mis pedidos", Url.Action("Index", "MisPedidos"), "arrow-left") }
+        }' />
+
+        <div class="row g-4">
+            <div class="col-lg-8 d-flex flex-column gap-4">
+                <div class="panel-st p-4">
+                    <h2 class="titulo-seccion mb-4"><i class="bi bi-signpost-split"></i> Avance del pedido</h2>
+                    <partial name="_LineaTiempoPedido" model="pedido" />
+                </div>
+
+                <partial name="_LineasPedido" model="Model" />
+            </div>
+
+            <div class="col-lg-4">
+                <partial name="_Resumen" model="pedido" />
+
+                <div class="panel-st p-4 mt-4">
+                    <h2 class="titulo-seccion mb-3"><i class="bi bi-shop"></i> Retiro en tienda</h2>
+                    <ul class="resumen-lista">
+                        <li><span><i class="bi bi-calendar-event"></i> Fecha</span><strong>@(pedido.FechaRetiro.HasValue ? FormatoHelper.FechaLarga(pedido.FechaRetiro.Value) : "Sin fecha")</strong></li>
+                        @if (pedido.FechaEntrega.HasValue)
+                        {
+                            <li><span><i class="bi bi-check2-circle"></i> Entregado</span><strong>@FormatoHelper.FechaHora(pedido.FechaEntrega.Value)</strong></li>
+                        }
+                    </ul>
+                    <p class="small text-muted mt-3 mb-0">Presente el número de pedido al retirar. Le enviaremos un correo cuando esté listo.</p>
+                </div>
+            </div>
+        </div>
+
+        <partial name="_Cancelar" />
     </div>
-    <partial name="_Cancelar" />
 </section>

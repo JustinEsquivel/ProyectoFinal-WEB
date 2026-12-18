@@ -1,26 +1,49 @@
 ﻿@model ProyectoFinal_WEB.Models.Admin.CategoriaForm
-@{ ViewData["Title"] = ViewBag.Id == null ? "Crear categoría" : "Editar categoría"; }
+@{
+    var editando = ViewBag.Id != null;
+    ViewData["Title"] = editando ? "Editar categoría" : "Crear categoría";
+}
 
-<section class="container py-4">
-    <h1>@ViewData["Title"]</h1>
+<section class="st-pagina">
+    <div class="container-lg">
 
-    <form asp-action="GuardarCategoria" asp-route-id="@ViewBag.Id"
-          method="post" class="col-lg-7">
-        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <partial name="_EncabezadoPagina" model='new EncabezadoPaginaViewModel
+        {
+            Etiqueta = "Administración",
+            Titulo = (string)ViewData["Title"]!,
+            Descripcion = editando ? "Actualice el nombre o la descripción de la categoría." : "Agregue una categoría nueva al catálogo.",
+            Icono = editando ? "pencil-square" : "plus-square",
+            Migas =
+            {
+                new("Panel", Url.Action("Index", "Admin")),
+                new("Categorías", Url.Action("Categorias", "Admin"))
+            }
+        }' />
 
-        <div class="mb-3">
-            <label asp-for="Nombre" class="form-label">Nombre</label>
-            <input asp-for="Nombre" class="form-control" />
-            <span asp-validation-for="Nombre" class="text-danger"></span>
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <form asp-action="GuardarCategoria" asp-route-id="@ViewBag.Id"
+                      method="post" class="panel-st form-st p-4 p-md-5">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" ></div>
+
+                    <div class="mb-4">
+                        <label asp-for="Nombre" class="form-label">Nombre</label>
+                        <input asp-for="Nombre" class="form-control" placeholder="Ejemplo: Frutas y verduras" />
+                        <span asp-validation-for="Nombre" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Descripcion" class="form-label">Descripción</label>
+                        <textarea asp-for="Descripcion" class="form-control" rows="4" placeholder="Qué productos incluye esta categoría"></textarea>
+                        <span asp-validation-for="Descripcion" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 justify-content-end pt-2">
+                        <a asp-action="Categorias" class="btn btn-outline-secondary btn-pill px-4">Cancelar</a>
+                        <button type="submit" class="btn btn-primary btn-pill px-4"><i class="bi bi-check2"></i> Guardar</button>
+                    </div>
+                </form>
+            </div>
         </div>
-
-        <div class="mb-3">
-            <label asp-for="Descripcion" class="form-label">Descripción</label>
-            <textarea asp-for="Descripcion" class="form-control"></textarea>
-            <span asp-validation-for="Descripcion" class="text-danger"></span>
-        </div>
-
-        <button type="submit" class="btn btn-primary">Guardar</button>
-        <a asp-action="Categorias" class="btn btn-outline-secondary">Cancelar</a>
-    </form>
+    </div>
 </section>

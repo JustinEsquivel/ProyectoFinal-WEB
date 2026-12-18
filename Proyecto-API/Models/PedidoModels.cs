@@ -49,6 +49,12 @@ namespace ProyectoFinal_API.Models
         public DateTime FechaPedido { get; set; }
         public DateTime? FechaRetiro { get; set; }
         public decimal Total { get; set; }
+
+        /// <summary>Fecha y hora en que se entregó (solo en estado "Entregado").</summary>
+        public DateTime? FechaEntrega { get; set; }
+
+        /// <summary>Motivo registrado cuando se entregó antes de la fecha de retiro.</summary>
+        public string? JustificacionEntrega { get; set; }
     }
 
     /// <summary>

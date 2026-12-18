@@ -65,11 +65,36 @@ namespace ProyectoFinal_WEB.Controllers
 
         #region Cerrar Sesión (CU-03)
 
+        /// <summary>
+        /// Cierra la sesión. Con motivo = "desactivado" (lo envía notificaciones.js cuando un administrador
+        /// desactiva la cuenta, CU-13) lleva al inicio de sesión con el aviso.
+        /// </summary>
         [HttpGet]
-        public IActionResult CerrarSesion()
+        public IActionResult CerrarSesion(string? motivo)
         {
             HttpContext.Session.Clear();
+
+            if (motivo == "desactivado")
+            {
+                TempData["MensajeError"] = SesionActivaAttribute.MensajeUsuarioDesactivado;
+                return RedirectToAction("IniciarSesion");
+            }
+
             return RedirectToAction("Index", "Home");
+        }
+
+        /// <summary>
+        /// Indica si la cuenta de la sesión fue desactivada. Lo usa notificaciones.js cuando
+        /// no logra conectarse al hub (la API rechaza el token de un usuario desactivado).
+        /// </summary>
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> EstadoSesion()
+        {
+            if (!HttpContext.Session.EstaAutenticado())
+                return Json(new { desactivado = false });
+
+            return Json(new { desactivado = await SesionActivaAttribute.UsuarioDesactivadoAsync(HttpContext) });
         }
 
         #endregion

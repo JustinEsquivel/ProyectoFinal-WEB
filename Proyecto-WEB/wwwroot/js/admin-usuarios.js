@@ -60,16 +60,18 @@
         if (operacion.tipo === 'rol') {
             const esAdministrador = operacion.rolId === 1;
 
-            fila.querySelector('[data-rol]').textContent = esAdministrador ? 'Administrador' : 'Cliente';
+            const rol = fila.querySelector('[data-rol]');
+            rol.textContent = esAdministrador ? 'Administrador' : 'Cliente';
+            rol.className = 'chip-st ' + (esAdministrador ? 'chip-rol-admin' : 'chip-rol-cliente');
             boton.textContent = esAdministrador ? 'Hacer cliente' : 'Hacer administrador';
             boton.dataset.rolId = esAdministrador ? 2 : 1;
         } else {
             const estado = fila.querySelector('[data-estado]');
 
             estado.textContent = operacion.activo ? 'Activo' : 'Inactivo';
-            estado.className = 'badge ' + (operacion.activo ? 'bg-success' : 'bg-secondary');
+            estado.className = 'chip-st ' + (operacion.activo ? 'chip-activo' : 'chip-inactivo');
             boton.textContent = operacion.activo ? 'Desactivar' : 'Activar';
-            boton.className = 'btn btn-sm ' + (operacion.activo ? 'btn-outline-danger' : 'btn-outline-success');
+            boton.className = 'btn btn-sm btn-pill ' + (operacion.activo ? 'btn-outline-danger' : 'btn-outline-success');
             boton.dataset.activo = operacion.activo ? 'false' : 'true';
         }
     }
@@ -97,7 +99,7 @@
         } else {
             textoModal.textContent = seleccion.activo
                 ? `¿Desea activar a ${nombre}? Podrá volver a iniciar sesión.`
-                : `¿Desea desactivar a ${nombre}? No podrá iniciar sesión.`;
+                : `¿Desea desactivar a ${nombre}? Si tiene una sesión abierta se cerrará de inmediato y no podrá volver a iniciar sesión.`;
         }
 
         modal.show();

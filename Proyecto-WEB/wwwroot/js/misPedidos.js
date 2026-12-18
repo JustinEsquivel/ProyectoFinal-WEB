@@ -40,8 +40,12 @@ cancelarPedido.onsubmit = evento => {
             }
             const estado = fila.querySelector("[data-estado]");
             estado.textContent = "Cancelado";
-            estado.className = "badge rounded-pill bg-secondary";
+            estado.className = "estado-chip estado-cancelado";
+            fila.classList.replace(fila.classList[1], "estado-cancelado");
+            fila.querySelector(".pedido-progreso")?.setAttribute("data-paso", "5");
+            const pie = fila.querySelector("[data-cancelar]").parentElement;
             fila.querySelector("[data-cancelar]").remove();
+            if (!pie.children.length) pie.remove();
             resultadoPedido.textContent = "Se canceló el pedido #" + id + ".";
             fila.after(resultadoPedido);
             modalPedido.close();

@@ -1,87 +1,109 @@
 ﻿@model List<ProyectoFinal_WEB.Models.Pedidos.PedidoViewModel>
-@using System.Globalization
+@*
+    Tarjetas de pedidos del administrador (CU-12). Devuelve solo las columnas:
+    el contenedor .row lo pone la vista para que admin-pedidos.js pueda mover las tarjetas entre secciones.
+*@
 
-@{
-    var cultura = CultureInfo.GetCultureInfo("es-CR");
-}
-
-@if (Model.Count == 0)
+@foreach (var pedido in Model)
 {
-    <p class="text-muted">No hay pedidos para mostrar.</p>
-}
-else
-{
-    <div class="row g-3">
-        @foreach (var pedido in Model)
-        {
-            <div class="col-12 col-md-6 col-xl-4"
-                 data-tarjeta-pedido="@pedido.PedidoId">
-                <article class="card h-100 shadow-sm">
-                    <div class="card-header d-flex justify-content-between">
-                        <strong>Pedido #@pedido.PedidoId</strong>
-                        <span class="badge bg-secondary"
-                              data-estado>
-                            @pedido.Estado
-                        </span>
-                    </div>
+    var claseEstado = FormatoHelper.ClaseEstado(pedido.EstadoPedidoId);
+    var aviso = FormatoHelper.AvisoRetiro(pedido.FechaRetiro, pedido.EstadoPedidoId);
+    var siguiente = pedido.EstadoPedidoId switch
+    {
+        1 => "En preparación",
+        2 => "Listo para retiro",
+        3 => "Entregado",
+        _ => null
+    };
 
-                    <div class="card-body">
-                        <p class="mb-1">@pedido.NombreUsuario</p>
-
-                        <p class="mb-1">
-                            Fecha:
-                            @pedido.FechaPedido.ToString("dd/MM/yyyy HH:mm")
-                        </p>
-
-                        <p class="mb-1">
-                            Retiro:
-                            @(pedido.FechaRetiro?.ToString("dd/MM/yyyy"))
-                        </p>
-
-                        <p class="fw-bold mb-0">
-                            ₡@pedido.Total.ToString("N2", cultura)
-                        </p>
-                    </div>
-
-                    <div class="card-footer">
-                        <a asp-controller="AdminPedido"
-                           asp-action="Detalle"
-                           asp-route-id="@pedido.PedidoId"
-                           class="btn btn-outline-primary btn-sm">
-                            Ver detalle
-                        </a>
-
-                        <span data-acciones>
-                            @if (pedido.EstadoPedidoId >= 1 &&
-                                 pedido.EstadoPedidoId <= 3)
-                            {
-                                var siguiente = pedido.EstadoPedidoId switch
-                                {
-                                    1 => "En preparación",
-                                    2 => "Listo para retiro",
-                                    _ => "Entregado"
-                                };
-
-                                <button type="button"
-                                        class="btn btn-success btn-sm"
-                                        data-operacion="avanzar"
-                                        data-id="@pedido.PedidoId"
-                                        data-estado="@pedido.EstadoPedidoId"
-                                        data-siguiente="@siguiente">
-                                    @siguiente
-                                </button>
-
-                                <button type="button"
-                                        class="btn btn-outline-danger btn-sm"
-                                        data-operacion="cancelar"
-                                        data-id="@pedido.PedidoId">
-                                    Cancelar
-                                </button>
-                            }
-                        </span>
-                    </div>
-                </article>
+    <div class="@(ViewData["ClaseColumnaPedido"] as string ?? "col-12 col-md-6 col-xxl-4")"
+         data-tarjeta-pedido="@pedido.PedidoId"
+         data-estado-id="@pedido.EstadoPedidoId">
+        <article class="pedido-card @claseEstado" data-card-estado>
+            <div class="pedido-card-cabecera">
+                <div>
+                    <h3 class="pedido-numero">Pedido #@pedido.PedidoId</h3>
+                    <span class="pedido-fecha"><i class="bi bi-clock"></i> @FormatoHelper.FechaHora(pedido.FechaPedido)</span>
+                </div>
+                <span class="estado-chip @claseEstado" data-estado>
+                    <i class="bi bi-@FormatoHelper.IconoEstado(pedido.EstadoPedidoId)"></i>
+                    <span data-estado-texto>@pedido.Estado</span>
+                </span>
             </div>
-        }
+
+            <div class="pedido-card-cuerpo">
+                <div class="pedido-cliente">
+                    <span class="avatar-st">@FormatoHelper.Iniciales(pedido.NombreUsuario)</span>
+                    <div class="min-w-0">
+                        <strong>@pedido.NombreUsuario</strong>
+                        <small>@pedido.Correo</small>
+                    </div>
+                </div>
+
+                <ul class="pedido-datos">
+                    <li>
+                        <small><i class="bi bi-calendar-event"></i> Retiro</small>
+                        <strong>
+                            @(pedido.FechaRetiro.HasValue ? FormatoHelper.FechaCorta(pedido.FechaRetiro.Value) : "Sin fecha")
+                            @if (aviso is { } avisoRetiro)
+                            {
+                                <span class="aviso-retiro @avisoRetiro.Clase" data-aviso-retiro>@avisoRetiro.Texto</span>
+                            }
+                        </strong>
+                    </li>
+                    <li class="pedido-total">
+                        <small><i class="bi bi-cash-coin"></i> Total</small>
+                        <strong>@FormatoHelper.Colones(pedido.Total)</strong>
+                    </li>
+                </ul>
+
+                @if (pedido.FechaEntrega.HasValue)
+                {
+                    <p class="pedido-nota entregado">
+                        <i class="bi bi-check2-circle"></i> Entregado el @FormatoHelper.FechaHora(pedido.FechaEntrega.Value)
+                        @if (!string.IsNullOrEmpty(pedido.JustificacionEntrega))
+                        {
+                            <br /><strong>Entrega anticipada:</strong> @pedido.JustificacionEntrega
+                        }
+                    </p>
+                }
+
+                <div class="pedido-progreso" data-paso="@pedido.EstadoPedidoId" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                </div>
+            </div>
+
+            <div class="pedido-card-pie">
+                <a asp-controller="AdminPedido"
+                   asp-action="Detalle"
+                   asp-route-id="@pedido.PedidoId"
+                   class="btn btn-outline-primary">
+                    <i class="bi bi-eye"></i> Ver detalle
+                </a>
+
+                <span data-acciones>
+                    @if (siguiente != null)
+                    {
+                        <button type="button"
+                                class="btn btn-primary"
+                                data-operacion="avanzar"
+                                data-id="@pedido.PedidoId"
+                                data-estado="@pedido.EstadoPedidoId"
+                                data-siguiente="@siguiente"
+                                data-retiro="@pedido.FechaRetiro?.ToString("yyyy-MM-dd")">
+                            <i class="bi bi-arrow-right-circle"></i> @siguiente
+                        </button>
+
+                        <button type="button"
+                                class="btn btn-outline-danger"
+                                data-operacion="cancelar"
+                                data-id="@pedido.PedidoId"
+                                title="Cancelar pedido">
+                            <i class="bi bi-x-lg"></i> Cancelar
+                        </button>
+                    }
+                </span>
+            </div>
+        </article>
     </div>
 }

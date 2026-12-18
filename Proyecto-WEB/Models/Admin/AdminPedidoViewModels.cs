@@ -21,6 +21,10 @@ namespace ProyectoFinal_WEB.Models.Admin
 
 		[Range(1, 3)]
 		public int EstadoActualId { get; set; }
+
+		/// <summary>Motivo para entregar antes de la fecha de retiro (lo exige el SP en ese caso).</summary>
+		[StringLength(250, ErrorMessage = "La justificación no puede superar los 250 caracteres.")]
+		public string? Justificacion { get; set; }
 	}
 
 	/// <summary>Respuesta de la API al cambiar el estado de un pedido.</summary>
