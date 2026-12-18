@@ -1,0 +1,19 @@
+@model CatalogoViewModel
+<div data-total="@Model.Productos.Count">
+        @if (Model.Productos.Count == 0)
+        {
+            <div class="text-center py-5">
+                <p class="fs-5 mb-2">No encontramos productos con esos filtros.</p>
+                <a asp-action="Index" asp-fragment="catalogo" class="btn btn-primary">Ver todo el catálogo</a>
+            </div>
+        }
+        else
+        {
+            <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3 catalogo-grilla">
+                @foreach (var producto in Model.Productos)
+                {
+                    <div class="col"><partial name="_TarjetaProducto" model="producto" /></div>
+                }
+            </div>
+        }
+</div>

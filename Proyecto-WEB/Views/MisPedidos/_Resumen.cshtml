@@ -1,0 +1,18 @@
+@model ProyectoFinal_WEB.Models.Pedidos.PedidoViewModel
+<article class="border rounded-3 p-3 mb-3 d-flex flex-wrap align-items-center gap-3" data-pedido="@Model.PedidoId">
+    <div class="me-auto">
+        <h2 class="fs-5 mb-1">Pedido #@Model.PedidoId</h2>
+        <small>@Model.FechaPedido.ToString("dd/MM/yyyy HH:mm")</small>
+    </div>
+    <div class="me-auto">Retiro<br /><strong>@(Model.FechaRetiro?.ToString("dd/MM/yyyy") ?? "Sin fecha")</strong></div>
+    <div class="me-auto">Total<br /><strong>₡@Model.Total.ToString("N2")</strong></div>
+    <span class="badge rounded-pill @(Model.Estado == "Pendiente" ? "bg-warning text-dark" : "bg-secondary")" data-estado>@Model.Estado</span>
+    @if (ViewContext.RouteData.Values["action"]?.ToString() == "Index")
+    {
+        <a asp-action="Detalle" asp-route-id="@Model.PedidoId" class="btn btn-outline-primary">Ver detalle</a>
+    }
+    @if (Model.Estado == "Pendiente")
+    {
+        <button type="button" class="btn btn-outline-danger" data-cancelar>Cancelar pedido</button>
+    }
+</article>

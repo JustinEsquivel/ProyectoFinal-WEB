@@ -16,6 +16,9 @@ namespace ProyectoFinal_WEB.Controllers
     {
         private const int ProductosPorCarrusel = 10;
 
+        #region Catálogo
+
+        /// <summary>Muestra el catálogo o los resultados de la búsqueda.</summary>
         public async Task<IActionResult> Index(
             string? busqueda,
             int? categoriaId,
@@ -30,8 +33,12 @@ namespace ProyectoFinal_WEB.Controllers
                 Orden = orden != null && CatalogoViewModel.Ordenes.ContainsKey(orden) ? orden : "nombre"
             };
 
-            modelo.Categorias = await Obtener<List<CategoriaCatalogoViewModel>>("Catalogo/Categorias") ?? new();
             modelo.Productos = await ObtenerProductos(modelo.Busqueda, modelo.CategoriaId, modelo.SoloOfertas, modelo.Orden);
+
+            if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                return PartialView("_Resultados", modelo);
+
+            modelo.Categorias = await Obtener<List<CategoriaCatalogoViewModel>>("Catalogo/Categorias") ?? new();
 
             // Sin filtros se muestra la portada completa con los carruseles
             if (!modelo.HayFiltros)
@@ -44,6 +51,8 @@ namespace ProyectoFinal_WEB.Controllers
 
             return View(modelo);
         }
+
+        #endregion
 
         public async Task<IActionResult> Detalle(int id)
         {

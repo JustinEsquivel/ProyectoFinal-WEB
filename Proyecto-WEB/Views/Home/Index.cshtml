@@ -1,4 +1,4 @@
-﻿@model CatalogoViewModel
+@model CatalogoViewModel
 @{
     ViewData["Title"] = Model.HayFiltros ? "Catálogo" : "Inicio";
     var ordenEtiqueta = CatalogoViewModel.Ordenes[Model.Orden];
@@ -176,16 +176,13 @@
                     else if (Model.CategoriaSeleccionada != null) { @Model.CategoriaSeleccionada }
                     else { <text>Catálogo de productos</text> }
                 </h2>
-                <p class="text-body-tertiary mb-0" aria-live="polite">
+                <p class="text-body-tertiary mb-0" aria-live="polite" id="conteoCatalogo">
                     @Model.Productos.Count @(Model.Productos.Count == 1 ? "producto" : "productos")
                     @if (!string.IsNullOrWhiteSpace(Model.Busqueda)) { <text> para «@Model.Busqueda»</text> }
                     · @ordenEtiqueta
                 </p>
             </div>
-            @if (Model.HayFiltros)
-            {
-                <a asp-action="Index" asp-fragment="catalogo" class="btn btn-outline-dark btn-sm">Quitar filtros</a>
-            }
+            <a id="limpiarFiltros" hidden="@(!Model.HayFiltros)" asp-action="Index" asp-fragment="catalogo" class="btn btn-outline-dark btn-sm">Quitar filtros</a>
         </div>
 
         <form method="get" id="formFiltros" class="row g-2 mb-4 align-items-end" action="@(Url.Action("Index"))#catalogo">
@@ -223,22 +220,9 @@
             </div>
         </form>
 
-        @if (Model.Productos.Count == 0)
-        {
-            <div class="text-center py-5">
-                <p class="fs-5 mb-2">No encontramos productos con esos filtros.</p>
-                <a asp-action="Index" asp-fragment="catalogo" class="btn btn-primary">Ver todo el catálogo</a>
-            </div>
-        }
-        else
-        {
-            <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3 catalogo-grilla">
-                @foreach (var producto in Model.Productos)
-                {
-                    <div class="col"><partial name="_TarjetaProducto" model="producto" /></div>
-                }
-            </div>
-        }
+        <div id="resultadosCatalogo">
+            <partial name="_Resultados" model="Model" />
+        </div>
     </div>
 </section>
 

@@ -1,0 +1,12 @@
+<p id="resultadoPedido" role="status"></p>
+<dialog id="modalCancelar" aria-labelledby="tituloCancelar" class="border-0 rounded-3 p-4 shadow">
+    <form asp-controller="MisPedidos" asp-action="Cancelar" method="post">
+        <input type="hidden" name="id" />
+        <h2 id="tituloCancelar" class="fs-4">¿Cancelar el pedido #<span></span>?</h2>
+        <p>Esta acción no se puede deshacer.</p>
+        <p role="alert" class="text-danger"></p>
+        <button type="button" class="btn btn-outline-dark" autofocus>Conservar pedido</button>
+        <button type="submit" class="btn btn-danger">Sí, cancelar</button>
+    </form>
+</dialog>
+<script src="~/js/misPedidos.js" asp-append-version="true" defer></script>
