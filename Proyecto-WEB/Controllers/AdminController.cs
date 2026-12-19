@@ -11,7 +11,7 @@ using ProyectoFinal_WEB.Models.Pedidos;
 namespace ProyectoFinal_WEB.Controllers;
 
 [SesionActiva(Rol = SesionHelper.RolAdministrador)]
-public class AdminController(HttpClient client, IConfiguration configuration) : Controller
+public class AdminController(HttpClient client, IConfiguration configuration, AlmacenImagenes almacen) : Controller
 {
 	#region Panel administrativo
 
@@ -65,16 +65,21 @@ public class AdminController(HttpClient client, IConfiguration configuration) : 
 		}
 
 		ViewBag.Id = id;
+		ViewBag.ImagenActual = model.ImagenUrl;
 		return View(model);
 	}
 
 	[HttpPost, ValidateAntiForgeryToken]
-	public async Task<IActionResult> GuardarCategoria(int? id, CategoriaForm model)
+	public async Task<IActionResult> GuardarCategoria(int? id, CategoriaForm model, IFormFile? imagen, string? imagenActual)
 	{
+		ValidarImagen(imagen);
+
 		if (ModelState.IsValid)
 		{
-			var error = await Enviar(id.HasValue ? HttpMethod.Put : HttpMethod.Post,
-				id.HasValue ? $"Categorias/{id}" : "Categorias", model);
+			var error = await GuardarConImagen(imagen, "categorias", imagenActual,
+				url => model.ImagenUrl = url, () => model.ImagenUrl,
+				() => Enviar(id.HasValue ? HttpMethod.Put : HttpMethod.Post,
+					id.HasValue ? $"Categorias/{id}" : "Categorias", model));
 
 			if (error is null)
 			{
@@ -86,6 +91,7 @@ public class AdminController(HttpClient client, IConfiguration configuration) : 
 		}
 
 		ViewBag.Id = id;
+		ViewBag.ImagenActual = imagenActual;
 		return View(nameof(FormularioCategoria), model);
 	}
 
@@ -128,6 +134,7 @@ public class AdminController(HttpClient client, IConfiguration configuration) : 
 		}
 
 		ViewBag.Id = id;
+		ViewBag.ImagenActual = model.ImagenUrl;
 		ViewBag.PrecioTexto = id.HasValue
 			? model.Precio.ToString("0.00", CultureInfo.InvariantCulture)
 			: "";
@@ -139,8 +146,10 @@ public class AdminController(HttpClient client, IConfiguration configuration) : 
 
 	[HttpPost, ValidateAntiForgeryToken]
 	public async Task<IActionResult> GuardarProducto(
-		int? id, ProductoForm model, string? precioTexto)
+		int? id, ProductoForm model, string? precioTexto, IFormFile? imagen, string? imagenActual)
 	{
+		ValidarImagen(imagen);
+
 		var texto = precioTexto?.Trim().Replace(',', '.');
 
 		if (!decimal.TryParse(texto, NumberStyles.AllowDecimalPoint,
@@ -158,8 +167,10 @@ public class AdminController(HttpClient client, IConfiguration configuration) : 
 
 		if (ModelState.IsValid)
 		{
-			var error = await Enviar(id.HasValue ? HttpMethod.Put : HttpMethod.Post,
-				id.HasValue ? $"Productos/{id}" : "Productos", model);
+			var error = await GuardarConImagen(imagen, "productos", imagenActual,
+				url => model.ImagenUrl = url, () => model.ImagenUrl,
+				() => Enviar(id.HasValue ? HttpMethod.Put : HttpMethod.Post,
+					id.HasValue ? $"Productos/{id}" : "Productos", model));
 
 			if (error is null)
 			{
@@ -171,6 +182,7 @@ public class AdminController(HttpClient client, IConfiguration configuration) : 
 		}
 
 		ViewBag.Id = id;
+		ViewBag.ImagenActual = imagenActual;
 		ViewBag.PrecioTexto = precioTexto;
 
 		await CargarCategorias(model.CategoriaId);
@@ -203,6 +215,44 @@ public class AdminController(HttpClient client, IConfiguration configuration) : 
 			nameof(CategoriaFila.CategoriaId),
 			nameof(CategoriaFila.Nombre),
 			seleccion);
+	}
+
+	/// <summary>Valida la imagen subida (tipo, tamaño y contenido) y agrega el error al formulario.</summary>
+	private void ValidarImagen(IFormFile? imagen)
+	{
+		if (imagen is not null && AlmacenImagenes.Validar(imagen) is string error)
+			ModelState.AddModelError("Imagen", error);
+	}
+
+	/// <summary>
+	/// Si se subió una imagen, la guarda en Storage y usa su URL; luego envía el registro a la API.
+	/// Si la API falla, borra la imagen nueva. Si todo sale bien, borra la imagen subida anterior.
+	/// </summary>
+	private async Task<string?> GuardarConImagen(IFormFile? imagen, string subcarpeta, string? imagenActual,
+		Action<string?> asignarUrl, Func<string?> leerUrl, Func<Task<string?>> enviar)
+	{
+		var urlFormulario = leerUrl();
+		string? nueva = null;
+
+		if (imagen is not null)
+		{
+			nueva = await almacen.Guardar(imagen, subcarpeta);
+			asignarUrl(nueva);
+		}
+
+		var error = await enviar();
+
+		if (error is not null)
+		{
+			almacen.Eliminar(nueva);
+			asignarUrl(urlFormulario);
+		}
+		else if (!string.Equals(imagenActual, leerUrl(), StringComparison.OrdinalIgnoreCase))
+		{
+			almacen.Eliminar(imagenActual);
+		}
+
+		return error;
 	}
 
 	private string UrlApi(string ruta) =>

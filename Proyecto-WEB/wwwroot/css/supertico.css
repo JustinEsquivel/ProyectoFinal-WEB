@@ -23,10 +23,45 @@
 /* ---------------------------------------------------------------------
    Encabezado del sitio
    --------------------------------------------------------------------- */
+/* El encabezado queda fijo arriba al hacer scroll (debajo de modales y
+   offcanvas de Bootstrap). Al bajar, encabezado.js le pone .compacto. */
+html {
+    scroll-padding-top: var(--st-alto-header, 170px);
+}
+
 .st-header {
     background: #fff;
-    position: relative;
-    z-index: 20;
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    transition: box-shadow .25s;
+}
+
+.st-header .st-header-fila,
+.st-header .st-header-logo {
+    transition: padding .25s, width .25s;
+}
+
+.st-header.compacto {
+    box-shadow: 0 8px 24px -16px rgba(0, 75, 35, .45);
+}
+
+.st-header.compacto .st-header-fila {
+    padding-top: .4rem !important;
+    padding-bottom: .4rem !important;
+}
+
+.st-header.compacto .st-header-logo {
+    width: 150px;
+}
+
+.st-header.compacto .search-bar {
+    padding-top: .15rem !important;
+    padding-bottom: .15rem !important;
+}
+
+.st-header .btn-pill {
+    white-space: nowrap;
 }
 
 .st-header .search-bar {
@@ -140,7 +175,7 @@
     display: none;
 }
 
-.st-nav a.st-nav-enlace {
+.st-nav .st-nav-enlace {
     display: flex;
     align-items: center;
     gap: .45rem;
@@ -154,12 +189,13 @@
     transition: color .2s, border-color .2s, background .2s;
 }
 
-.st-nav a.st-nav-enlace:hover {
+.st-nav .st-nav-enlace:hover,
+.st-nav .st-nav-enlace[aria-expanded="true"] {
     color: #fff;
     background: rgba(255, 255, 255, .06);
 }
 
-.st-nav a.st-nav-enlace.activo {
+.st-nav .st-nav-enlace.activo {
     color: #fff;
     border-bottom-color: var(--st-amarillo);
 }
@@ -178,6 +214,125 @@
     background: var(--st-amarillo);
     color: var(--st-verde);
     font-size: .7rem;
+}
+
+/* Menú «Categorías»: primer elemento de la barra verde, con un panel
+   que baja debajo de la barra (como en los supermercados en línea). */
+.st-nav .st-boton-categorias {
+    background: transparent;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    color: #fff;
+}
+
+.st-nav .st-boton-categorias .bi-list {
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.st-nav .st-boton-categorias .st-flecha {
+    font-size: .7rem;
+    transition: transform .2s;
+}
+
+.st-nav .st-boton-categorias[aria-expanded="true"] {
+    border-bottom-color: var(--st-amarillo);
+}
+
+.st-nav .st-boton-categorias[aria-expanded="true"] .st-flecha {
+    transform: rotate(180deg);
+}
+
+.st-nav-separador {
+    width: 1px;
+    height: 1.6rem;
+    background: rgba(255, 255, 255, .35);
+    flex-shrink: 0;
+    margin-left: -.5rem;
+}
+
+.st-header .st-panel-categorias {
+    top: 100%;
+    left: 0;
+    margin-top: 0 !important;
+    width: 320px;
+    padding: 1rem;
+    border: 0;
+    border-radius: 0 0 1rem 1rem;
+    box-shadow: 0 24px 40px -18px rgba(0, 75, 35, .45);
+}
+
+.st-panel-categorias-titulo {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: .25rem .25rem .75rem;
+}
+
+.st-panel-categorias-titulo span {
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--st-verde);
+}
+
+.st-panel-categorias-titulo a {
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--st-lima);
+    text-decoration: none;
+}
+
+.st-lista-categorias {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    max-height: min(65vh, 580px);
+    overflow-y: auto;
+    padding-right: .25rem;
+}
+
+.st-categoria-opcion {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--st-borde);
+    border-radius: .75rem;
+    color: var(--st-texto);
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color .15s, background .15s;
+}
+
+.st-categoria-opcion:hover,
+.st-categoria-opcion.activa {
+    border-color: var(--st-lima);
+    background: var(--st-lima-suave);
+    color: var(--st-verde);
+}
+
+.st-categoria-opcion small {
+    color: var(--st-gris);
+    font-weight: 400;
+}
+
+.st-categoria-miniatura {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--st-fondo);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--st-gris);
+}
+
+.st-categoria-miniatura img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 /* ---------------------------------------------------------------------
@@ -581,6 +736,13 @@
     box-shadow: var(--st-sombra);
     overflow: hidden;
     transition: transform .2s, box-shadow .2s;
+}
+
+/* En el detalle la tarjeta va sola en la columna lateral: sin el 100%
+   se estiraba al alto de la columna y empujaba el panel de retiro
+   encima del footer. */
+.detalle-lateral .pedido-card {
+    height: auto;
 }
 
 .pedido-card:hover {
@@ -1101,4 +1263,80 @@ dialog.dialogo-st::backdrop {
 dialog.dialogo-st h2 {
     font-weight: 700;
     color: var(--st-texto);
+}
+
+/* ---------------------------------------------------------------------
+   Campo de imagen del admin (subir archivo o URL)
+   --------------------------------------------------------------------- */
+.campo-imagen-vista {
+    background: var(--st-fondo);
+    border-radius: 1rem;
+    padding: .75rem;
+    text-align: center;
+}
+
+.campo-imagen-vista img {
+    max-width: 100%;
+    height: 170px;
+    object-fit: contain;
+}
+
+.campo-imagen-zona {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .2rem;
+    padding: 1.1rem .75rem;
+    border: 2px dashed var(--st-borde);
+    border-radius: 1rem;
+    text-align: center;
+    cursor: pointer;
+    color: var(--st-texto);
+    transition: border-color .15s, background .15s;
+}
+
+.campo-imagen-zona i {
+    font-size: 1.6rem;
+    color: var(--st-lima);
+}
+
+.campo-imagen-zona small {
+    color: var(--st-gris);
+}
+
+.campo-imagen-zona:hover,
+.campo-imagen-zona.arrastrando {
+    border-color: var(--st-lima);
+    background: var(--st-lima-suave);
+}
+
+.campo-imagen-zona.con-archivo {
+    border-style: solid;
+    border-color: var(--st-lima);
+}
+
+.campo-imagen-zona.con-error {
+    border-color: #d92d20;
+}
+
+.campo-imagen-zona:focus-within {
+    outline: 3px solid rgba(99, 173, 0, .35);
+    outline-offset: 2px;
+}
+
+.campo-imagen-categoria {
+    max-width: 360px;
+}
+
+.campo-imagen-quitar {
+    background: none;
+    border: 0;
+    padding: 0;
+    font-size: .85rem;
+    font-weight: 600;
+    color: #d92d20;
+}
+
+.campo-imagen-quitar:hover {
+    text-decoration: underline;
 }

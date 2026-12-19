@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using ProyectoFinal_API.Models;
+using ProyectoFinal_API.Services;
 using System.Security.Claims;
 
 namespace ProyectoFinal_API.Controllers
@@ -13,7 +14,10 @@ namespace ProyectoFinal_API.Controllers
     /// </summary>
     [ApiController]
     [Route("api/[controller]")]
-    public class ValoracionController(IConfiguration _configuration) : ControllerBase
+    public class ValoracionController(
+        IConfiguration _configuration,
+        IModeracionService _moderacion,
+        IBitacoraService _bitacora) : ControllerBase
     {
         /// <summary>Últimas valoraciones de un producto, con el nombre de quien la hizo.</summary>
         [HttpGet]
@@ -44,12 +48,30 @@ namespace ProyectoFinal_API.Controllers
             return Ok(context.QuerySingle<PermisoValoracionResponse>("sp_Valoracion_ConsultarPermiso", parametros));
         }
 
-        /// <summary>Crea o actualiza la valoración del cliente. Responde 422 si no la puede guardar.</summary>
+        /// <summary>
+        /// Crea o actualiza la valoración del cliente. Antes de guardar, Gemini revisa que el
+        /// comentario sea apropiado. Responde 422 si no la puede guardar.
+        /// </summary>
         [HttpPost]
         [Authorize(Roles = "Cliente")]
         [Route("Guardar")]
-        public IActionResult Guardar(GuardarValoracionRequestModel model)
+        public async Task<IActionResult> Guardar(GuardarValoracionRequestModel model)
         {
+            if (!string.IsNullOrWhiteSpace(model.Comentario))
+            {
+                var inapropiado = await _moderacion.EsComentarioInapropiado(model.Comentario);
+
+                if (inapropiado == true)
+                    return UnprocessableEntity("Su comentario no se publicó porque incumple las normas de la comunidad (insultos, groserías o datos personales). Puede reescribirlo y volver a intentarlo.");
+
+                // Si Gemini no respondió, la reseña se guarda igual y queda constancia en la bitácora
+                if (inapropiado is null)
+                    _bitacora.RegistrarError("API", HttpContext.Request.Path,
+                        "No se pudo revisar el comentario con Gemini; se guardó sin moderar.",
+                        "Revise Gemini:ApiKey en appsettings.Local.json o la conexión a internet.",
+                        ObtenerUsuarioId());
+            }
+
             using var context = new SqlConnection(_configuration.GetValue<string>("ConnectionStrings:DefaultConnection"));
 
             var parametros = new DynamicParameters();

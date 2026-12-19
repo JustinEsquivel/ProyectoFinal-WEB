@@ -10,6 +10,9 @@ public class CategoriaForm
 
 	[StringLength(250)]
 	public string? Descripcion { get; set; }
+
+	[StringLength(300)]
+	public string? ImagenUrl { get; set; }
 }
 
 public class CategoriaFila : CategoriaForm

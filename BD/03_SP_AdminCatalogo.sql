@@ -7,7 +7,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT CategoriaId, Nombre, Descripcion
+    SELECT CategoriaId, Nombre, Descripcion, ImagenUrl
     FROM dbo.Categoria
     WHERE @Id IS NULL OR CategoriaId = @Id
     ORDER BY Nombre, CategoriaId;
@@ -17,20 +17,21 @@ GO
 CREATE OR ALTER PROCEDURE dbo.sp_Categoria_AdminGuardar
     @Id int = NULL,
     @Nombre varchar(100),
-    @Descripcion varchar(250) = NULL
+    @Descripcion varchar(250) = NULL,
+    @ImagenUrl varchar(300) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
 
     IF @Id IS NULL
     BEGIN
-        INSERT INTO dbo.Categoria (Nombre, Descripcion)
-        VALUES (@Nombre, @Descripcion);
+        INSERT INTO dbo.Categoria (Nombre, Descripcion, ImagenUrl)
+        VALUES (@Nombre, @Descripcion, @ImagenUrl);
     END
     ELSE
     BEGIN
         UPDATE dbo.Categoria
-        SET Nombre = @Nombre, Descripcion = @Descripcion
+        SET Nombre = @Nombre, Descripcion = @Descripcion, ImagenUrl = @ImagenUrl
         WHERE CategoriaId = @Id;
     END;
 

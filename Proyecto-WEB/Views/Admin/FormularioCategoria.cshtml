@@ -11,7 +11,7 @@
         {
             Etiqueta = "Administración",
             Titulo = (string)ViewData["Title"]!,
-            Descripcion = editando ? "Actualice el nombre o la descripción de la categoría." : "Agregue una categoría nueva al catálogo.",
+            Descripcion = editando ? "Actualice el nombre, la descripción o la imagen de la categoría." : "Agregue una categoría nueva al catálogo.",
             Icono = editando ? "pencil-square" : "plus-square",
             Migas =
             {
@@ -23,7 +23,7 @@
         <div class="row justify-content-center">
             <div class="col-lg-8">
                 <form asp-action="GuardarCategoria" asp-route-id="@ViewBag.Id"
-                      method="post" class="panel-st form-st p-4 p-md-5">
+                      method="post" enctype="multipart/form-data" class="panel-st form-st p-4 p-md-5">
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger" ></div>
 
                     <div class="mb-4">
@@ -38,6 +38,13 @@
                         <span asp-validation-for="Descripcion" class="text-danger small"></span>
                     </div>
 
+                    <div class="mb-4">
+                        <label class="form-label">Imagen</label>
+                        <div class="campo-imagen-categoria">
+                            <partial name="_CampoImagen" model="Model?.ImagenUrl" />
+                        </div>
+                    </div>
+
                     <div class="d-flex flex-wrap gap-2 justify-content-end pt-2">
                         <a asp-action="Categorias" class="btn btn-outline-secondary btn-pill px-4">Cancelar</a>
                         <button type="submit" class="btn btn-primary btn-pill px-4"><i class="bi bi-check2"></i> Guardar</button>
@@ -47,3 +54,5 @@
         </div>
     </div>
 </section>
+
+<script src="~/js/campo-imagen.js" asp-append-version="true"></script>

@@ -28,6 +28,9 @@ builder.Services.AddScoped<IBitacoraService, BitacoraService>();
 builder.Services.AddScoped<ICorreoService, CorreoService>();
 builder.Services.AddScoped<INotificacionService, NotificacionService>();
 
+// Moderación de reseñas con Gemini: si no responde en 10 s, la reseña se guarda sin revisar
+builder.Services.AddHttpClient<IModeracionService, ModeracionService>(c => c.Timeout = TimeSpan.FromSeconds(10));
+
 // Notificaciones en tiempo real (pedidos nuevos y cambios de estado)
 builder.Services.AddSignalR();
 

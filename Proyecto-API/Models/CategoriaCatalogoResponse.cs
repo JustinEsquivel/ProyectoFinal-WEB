@@ -15,7 +15,6 @@
     {
         public int CantidadProductos { get; set; }
         public int CantidadCategorias { get; set; }
-        public int CantidadClientes { get; set; }
         public int DescuentoMaximo { get; set; }
         public int CantidadOfertas { get; set; }
     }

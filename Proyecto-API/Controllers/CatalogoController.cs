@@ -65,7 +65,7 @@ namespace ProyectoFinal_API.Controllers
             return Ok(context.Query<CategoriaCatalogoResponse>("sp_Categoria_CatalogoListar").ToList());
         }
 
-        /// <summary>Números reales del inicio: productos, categorías, clientes y ofertas.</summary>
+        /// <summary>Números reales del inicio: productos, categorías y ofertas.</summary>
         [HttpGet]
         [Route("Resumen")]
         public IActionResult Resumen()
