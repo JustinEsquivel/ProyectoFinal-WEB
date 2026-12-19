@@ -115,6 +115,9 @@ namespace ProyectoFinal_WEB.Controllers
             if (respuesta.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.BadRequest)
             {
                 TempData["ErrorValoracion"] = mensaje;
+                // Para no perder lo que el cliente escribió (por ejemplo, si la moderación lo rechazó)
+                TempData["PuntuacionIntento"] = (int)modelo.Puntuacion;
+                TempData["ComentarioIntento"] = modelo.Comentario ?? string.Empty;
             }
             else
             {

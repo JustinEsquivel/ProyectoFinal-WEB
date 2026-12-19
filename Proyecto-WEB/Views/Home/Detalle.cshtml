@@ -106,8 +106,34 @@
             <div class="border rounded-4 p-4 mt-3">
                 @if (Model.Permiso?.PuedeValorar == true)
                 {
-                    <h3 class="fs-5">@(Model.Permiso.Puntuacion.HasValue ? "Editar mi valoración" : "Valorar este producto")</h3>
-                    <form asp-action="Valorar" method="post" id="formValoracion">
+                    var permiso = Model.Permiso;
+                    var yaValoro = permiso.Puntuacion.HasValue;
+                    // Si el último intento falló (p. ej. lo rechazó la moderación), se reabre el formulario con lo escrito
+                    var huboError = TempData.Peek("ErrorValoracion") is string;
+                    var puntuacionForm = TempData["PuntuacionIntento"] as int? ?? permiso.Puntuacion;
+                    var comentarioForm = TempData["ComentarioIntento"] as string ?? permiso.Comentario;
+
+                    @if (yaValoro)
+                    {
+                        <div id="miValoracion" class="@(huboError ? "d-none" : "")">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h3 class="fs-5 mb-0">Su valoración</h3>
+                                <span class="badge rounded-pill text-bg-light border"><i class="bi bi-check2-circle text-success"></i> Publicada</span>
+                            </div>
+                            <partial name="_Estrellas" model="(decimal)permiso.Puntuacion!.Value" />
+                            <p class="mt-2 mb-3 @(string.IsNullOrWhiteSpace(permiso.Comentario) ? "text-body-tertiary fst-italic" : "")">
+                                @(string.IsNullOrWhiteSpace(permiso.Comentario) ? "Sin comentario." : permiso.Comentario)
+                            </p>
+                            <button type="button" class="btn btn-outline-dark w-100" id="btnEditarValoracion">
+                                <i class="bi bi-pencil"></i> Editar mi valoración
+                            </button>
+                        </div>
+                    }
+
+                    <form asp-action="Valorar" method="post" id="formValoracion"
+                          class="@(yaValoro && !huboError ? "d-none" : "")"
+                          data-puntuacion="@permiso.Puntuacion" data-comentario="@permiso.Comentario">
+                        <h3 class="fs-5">@(yaValoro ? "Editar mi valoración" : "Valorar este producto")</h3>
                         <input type="hidden" name="ProductoId" value="@producto.ProductoId">
 
                         <fieldset class="mb-3">
@@ -115,7 +141,7 @@
                             <div class="selector-estrellas">
                                 @for (var i = 5; i >= 1; i--)
                                 {
-                                    <input type="radio" name="Puntuacion" id="estrella@(i)" value="@i" checked="@(Model.Permiso.Puntuacion == i)" required>
+                                    <input type="radio" name="Puntuacion" id="estrella@(i)" value="@i" checked="@(puntuacionForm == i)" required>
                                     <label for="estrella@(i)" title="@i de 5">★</label>
                                 }
                             </div>
@@ -123,11 +149,22 @@
 
                         <div class="mb-3">
                             <label for="comentario" class="form-label">Comentario (opcional)</label>
-                            <textarea id="comentario" name="Comentario" class="form-control" rows="3" maxlength="250">@Model.Permiso.Comentario</textarea>
-                            <div class="form-text"><span id="contadorComentario">0</span>/250</div>
+                            <textarea id="comentario" name="Comentario" class="form-control" rows="3" maxlength="250">@comentarioForm</textarea>
+                            <div class="form-text d-flex justify-content-between gap-2">
+                                <span><i class="bi bi-shield-check"></i> Se revisa automáticamente antes de publicarse.</span>
+                                <span><span id="contadorComentario">0</span>/250</span>
+                            </div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary w-100">Guardar valoración</button>
+                        <div class="d-flex gap-2">
+                            @if (yaValoro)
+                            {
+                                <button type="button" class="btn btn-outline-secondary" id="btnCancelarValoracion">Cancelar</button>
+                            }
+                            <button type="submit" class="btn btn-primary flex-grow-1" id="btnGuardarValoracion" disabled>
+                                @(yaValoro ? "Guardar cambios" : "Publicar valoración")
+                            </button>
+                        </div>
                     </form>
                 }
                 else if (Model.Permiso != null)
@@ -181,14 +218,5 @@
 
 @section Scripts {
     <script src="~/js/catalogo.js" asp-append-version="true"></script>
-    <script>
-        (function () {
-            const comentario = document.getElementById("comentario");
-            const contador = document.getElementById("contadorComentario");
-            if (!comentario) return;
-            const actualizar = () => contador.textContent = comentario.value.length;
-            comentario.addEventListener("input", actualizar);
-            actualizar();
-        })();
-    </script>
+    <script src="~/js/valoraciones.js" asp-append-version="true"></script>
 }

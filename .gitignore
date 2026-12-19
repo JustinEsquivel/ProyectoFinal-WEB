@@ -363,3 +363,6 @@ MigrationBackup/
 FodyWeavers.xsd
 # Configuración personal de cada integrante (cadena de conexión, credenciales de correo)
 appsettings.Local.json
+
+# Imágenes subidas por el administrador (se generan al usar el sistema)
+Storage/

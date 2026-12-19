@@ -390,7 +390,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT CategoriaId, Nombre, Descripcion
+    SELECT CategoriaId, Nombre, Descripcion, ImagenUrl
     FROM dbo.Categoria
     WHERE @Id IS NULL OR CategoriaId = @Id
     ORDER BY Nombre, CategoriaId;
@@ -400,20 +400,21 @@ GO
 CREATE OR ALTER PROCEDURE dbo.sp_Categoria_AdminGuardar
     @Id int = NULL,
     @Nombre varchar(100),
-    @Descripcion varchar(250) = NULL
+    @Descripcion varchar(250) = NULL,
+    @ImagenUrl varchar(300) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
 
     IF @Id IS NULL
     BEGIN
-        INSERT INTO dbo.Categoria (Nombre, Descripcion)
-        VALUES (@Nombre, @Descripcion);
+        INSERT INTO dbo.Categoria (Nombre, Descripcion, ImagenUrl)
+        VALUES (@Nombre, @Descripcion, @ImagenUrl);
     END
     ELSE
     BEGIN
         UPDATE dbo.Categoria
-        SET Nombre = @Nombre, Descripcion = @Descripcion
+        SET Nombre = @Nombre, Descripcion = @Descripcion, ImagenUrl = @ImagenUrl
         WHERE CategoriaId = @Id;
     END;
 
@@ -647,7 +648,7 @@ BEGIN
 END
 GO
 
-/* Números reales para el inicio: productos, categorías, clientes y ofertas vigentes. */
+/* Números reales para el inicio: productos, categorías y ofertas vigentes. */
 CREATE OR ALTER PROCEDURE [dbo].[sp_Catalogo_Resumen]
 AS
 BEGIN
@@ -655,7 +656,6 @@ BEGIN
 
 	SELECT	(SELECT COUNT(1) FROM dbo.Producto WHERE Activo = 1) AS CantidadProductos,
 			(SELECT COUNT(1) FROM dbo.Categoria) AS CantidadCategorias,
-			(SELECT COUNT(1) FROM dbo.Usuario WHERE RolId = 2 AND Activo = 1) AS CantidadClientes,
 			(SELECT ISNULL(MAX(PorcentajeDescuento), 0) FROM dbo.Producto WHERE Activo = 1) AS DescuentoMaximo,
 			(SELECT COUNT(1) FROM dbo.Producto WHERE Activo = 1 AND PorcentajeDescuento > 0) AS CantidadOfertas;
 END

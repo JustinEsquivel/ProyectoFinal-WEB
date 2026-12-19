@@ -1,4 +1,4 @@
-﻿@model ProyectoFinal_WEB.Models.Admin.ProductoForm
+@model ProyectoFinal_WEB.Models.Admin.ProductoForm
 @{
     var editando = ViewBag.Id != null;
     ViewData["Title"] = editando ? "Editar producto" : "Crear producto";
@@ -20,7 +20,7 @@
             }
         }' />
 
-        <form asp-action="GuardarProducto" asp-route-id="@ViewBag.Id" method="post" class="form-st">
+        <form asp-action="GuardarProducto" asp-route-id="@ViewBag.Id" method="post" enctype="multipart/form-data" class="form-st">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
             <div class="row g-4">
@@ -47,21 +47,13 @@
                             <textarea asp-for="Descripcion" class="form-control" rows="4"></textarea>
                             <span asp-validation-for="Descripcion" class="text-danger small"></span>
                         </div>
-
-                        <div>
-                            <label asp-for="ImagenUrl" class="form-label">URL de imagen</label>
-                            <input asp-for="ImagenUrl" class="form-control" placeholder="/images/product-thumb-1.png" />
-                            <span asp-validation-for="ImagenUrl" class="text-danger small"></span>
-                        </div>
                     </div>
                 </div>
 
                 <div class="col-lg-4">
-                    <div class="panel-st p-4 mb-4 text-center">
-                        <img id="vistaImagen"
-                             src="@(string.IsNullOrWhiteSpace(Model?.ImagenUrl) ? "/images/sin-imagen.svg" : Model.ImagenUrl)"
-                             alt="Vista previa de la imagen"
-                             class="img-fluid rounded-4" style="max-height: 180px; object-fit: contain;" />
+                    <div class="panel-st p-4 mb-4">
+                        <h2 class="titulo-seccion mb-3"><i class="bi bi-image"></i> Imagen</h2>
+                        <partial name="_CampoImagen" model="Model?.ImagenUrl" />
                     </div>
 
                     <div class="panel-st p-4">
@@ -107,9 +99,4 @@
     </div>
 </section>
 
-<script>
-    // Vista previa de la imagen mientras se escribe la URL
-    document.getElementById('ImagenUrl')?.addEventListener('change', (e) => {
-        document.getElementById('vistaImagen').src = e.target.value.trim() || '/images/sin-imagen.svg';
-    });
-</script>
+<script src="~/js/campo-imagen.js" asp-append-version="true"></script>

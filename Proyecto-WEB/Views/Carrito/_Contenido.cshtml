@@ -110,7 +110,7 @@ else
         </div>
 
         <div class="col-lg-4">
-            <div class="panel-st p-4 position-sticky" style="top: 1.5rem;">
+            <div class="panel-st p-4 position-sticky" style="top: calc(var(--st-alto-header, 120px) + 1rem);">
                 <h2 class="titulo-seccion mb-3"><i class="bi bi-receipt"></i> Resumen</h2>
                 <ul class="resumen-lista">
                     <li><span>Productos</span><strong>@Model.Productos.Sum(p => p.Cantidad)</strong></li>

@@ -43,7 +43,8 @@ public class AdminCatalogoController(IConfiguration configuration) : ControllerB
 			{
 				Id = id,
 				Nombre = model.Nombre.Trim(),
-				Descripcion = model.Descripcion?.Trim()
+				Descripcion = model.Descripcion?.Trim(),
+				ImagenUrl = string.IsNullOrWhiteSpace(model.ImagenUrl) ? null : model.ImagenUrl.Trim()
 			},
 			"Ya existe una categoría con ese nombre.");
 	}
